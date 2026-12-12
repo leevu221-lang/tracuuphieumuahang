@@ -215,68 +215,142 @@ function getSheetData() {
   const productsSet = {};
 
   const now = new Date();
-  const pad = function(n) { return n < 10 ? '0' + n : n; };
+  const pad = function(n) { return n < 10 ? '0' + n : String(n); };
   const defDate = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
+
+  function normDateStr(input) {
+    if (!input) return "";
+    const s = String(input).trim();
+    let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+    if (m) {
+      const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+      if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return pad(d) + '/' + pad(mo) + '/' + y;
+    }
+    m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return pad(d) + '/' + pad(mo) + '/' + y;
+    }
+    return "";
+  }
+
+  function isVoucherTok(tok) {
+    const s = String(tok || "").trim();
+    if (!/^[A-Za-z0-9_-]{5,24}$/.test(s)) return false;
+    const upper = s.toUpperCase();
+    if (/^(TRUE|FALSE|STT|DATE|NGAY|CODE|NOTE|STATUS|NULL|NONE|ADMIN|EVENT|TOTAL|PMH)$/.test(upper)) return false;
+    const hasDigit = /\d/.test(s);
+    const hasLetter = /[A-Za-z]/.test(s);
+    return (hasDigit && hasLetter) || (hasDigit && s.length >= 6) || (hasLetter && s === upper && s.length >= 6);
+  }
+
+  let currentDateCtx = defDate;
+  let currentProdCtx = "";
 
   for (let r = 0; r < dataRange.length; r++) {
     const rawText = String(dataRange[r][0] || "").trim();
-    if (!rawText || /^[━\-=─_~*#]{3,}$/.test(rawText)) continue;
+    if (!rawText || /^[━\-=─_~*#•·.]{3,}$/.test(rawText)) continue;
+    if (/^NỘI DUNG PHIẾU MUA HÀNG$/i.test(rawText)) continue;
 
-    let dateStr = "";
+    // Dòng chỉ chứa tiêu đề ngày
+    const dateHdr = rawText.match(/^(?:[-–—*•]+\s*)?(?:Ngày\s+)?(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4})\s*[:\-–—*•]*$/i);
+    if (dateHdr) {
+      const nd = normDateStr(dateHdr[1]);
+      if (nd) {
+        currentDateCtx = nd;
+        currentProdCtx = "";
+        continue;
+      }
+    }
+
+    let dateStr = currentDateCtx;
     let rest = rawText;
-    const dateMatch = rawText.match(/^(?:Ngày\s+)?(\d{1,2}\/\d{1,2}\/\d{4})\s*[:\-]\s*(.*)$/i);
+    const dateMatch = rawText.match(/^(?:Ngày\s+)?(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4})\s*[:\-–—|]\s*(.*)$/i)
+      || rawText.match(/^Ngày\s+(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4})\s+(.*)$/i);
     if (dateMatch) {
-      dateStr = dateMatch[1].trim();
-      rest = dateMatch[2].trim();
-    } else {
-      // Dữ liệu không có ngày: lấy ngày mặc định hệ thống
-      dateStr = defDate;
+      const nd = normDateStr(dateMatch[1]);
+      if (nd) {
+        dateStr = nd;
+        rest = dateMatch[2].trim();
+      }
     }
 
     let voucherNum = "";
-    let product = "";
-    let code = "";
+    const mPrefix = rest.match(/^(?:(?:STT|Số|#)\s*)?Mã\s*(?:Phiếu\s*mua\s*hàng|Phiếu|PMH)\s*(\d+)\s*(?:[-–—:]\s*)?(?:dùng\s*cho\s*)?(.*)$/i);
+    if (mPrefix && mPrefix[2] && mPrefix[2].trim()) {
+      voucherNum = mPrefix[1].trim();
+      rest = mPrefix[2].trim();
+    }
 
-    const prodCodeMatch = rest.match(/^(?:Mã\s*Phiếu\s*mua\s*hàng\s*(\d+)\s*-\s*dùng\s*cho\s*)?([^:]+?)\s*:\s*([A-Za-z0-9]+)\s*$/i);
-    if (prodCodeMatch) {
-      voucherNum = prodCodeMatch[1] ? prodCodeMatch[1].trim() : "";
-      product = prodCodeMatch[2].trim();
-      code = prodCodeMatch[3].trim();
+    if (/:\s*$/.test(rest)) {
+      currentProdCtx = rest.replace(/:+\s*$/, "").trim();
+      continue;
+    }
+
+    let product = "";
+    let codePart = "";
+
+    if (rest.indexOf(":") !== -1) {
+      const trailingCodeColon = rest.match(/^(.+?)\s*:\s*([A-Za-z0-9_-]{4,24}(?:\s*[,;/|]\s*[A-Za-z0-9_-]{4,24})*)\s*$/);
+      if (trailingCodeColon) {
+        product = trailingCodeColon[1].trim();
+        codePart = trailingCodeColon[2].trim();
+      } else {
+        const lastColon = rest.lastIndexOf(":");
+        product = rest.substring(0, lastColon).trim();
+        codePart = rest.substring(lastColon + 1).trim();
+      }
     } else {
-      const parts = rest.split(":");
-      if (parts.length >= 2) {
-        const potentialCode = parts[parts.length - 1].trim();
-        if (potentialCode && potentialCode.length >= 4) {
-          code = potentialCode;
-          let p = parts.slice(0, parts.length - 1).join(":");
-          if (p.indexOf("dùng cho") !== -1) {
-            p = p.split("dùng cho")[1];
+      const standalone = rest.match(/^(?:(?:Mã\s*)?(\d+)\s*[.):\-–—]\s*|[•·\-\*➜]+\s*)?([A-Za-z0-9_-]{6,24})\s*$/i);
+      if (standalone && isVoucherTok(standalone[2])) {
+        if (!voucherNum && standalone[1]) voucherNum = standalone[1].trim();
+        product = currentProdCtx || "Phiếu mua hàng";
+        codePart = standalone[2].trim();
+      } else {
+        const arrowM = rest.match(/^(.+?)\s*(?:➜|➤|=>|->|\|)\s*(.+)$/);
+        if (arrowM && arrowM[1].trim() && arrowM[2].trim()) {
+          product = arrowM[1].trim();
+          codePart = arrowM[2].trim();
+        } else {
+          const dashM = rest.match(/^(.+?)\s+[-–—]\s+([A-Za-z0-9_-]{5,24})\s*$/);
+          if (dashM && isVoucherTok(dashM[2])) {
+            product = dashM[1].trim();
+            codePart = dashM[2].trim();
           }
-          product = p.trim();
         }
       }
     }
 
-    if (!product || !code) continue;
+    if (!product || !codePart) continue;
 
     // Kiểm tra trạng thái cột B
     const colBVal = dataRange[r][1];
     const isUsed = (colBVal === true || String(colBVal).toUpperCase() === "TRUE" || String(colBVal).toLowerCase() === "đã sử dụng" || String(colBVal).toLowerCase() === "x");
     const usedTime = dataRange[r][2] ? String(dataRange[r][2]) : "";
 
+    let codes = [codePart];
+    if (/[,;|]/.test(codePart) || /\s+\/\s+/.test(codePart)) {
+      const splitC = codePart.split(/\s*(?:[,;|]|\/)\s*/).map(function(p) { return p.trim(); }).filter(Boolean);
+      if (splitC.length >= 2 && splitC.every(isVoucherTok)) {
+        codes = splitC;
+      }
+    }
+
     datesSet[dateStr] = true;
     productsSet[product] = true;
 
-    items.push({
-      rowIndex: r + 1, // Dòng 1-indexed trong Google Sheet
-      date: dateStr,
-      voucherNum: voucherNum ? ("Mã " + voucherNum) : "",
-      product: product,
-      code: code,
-      isUsed: isUsed,
-      usedTime: usedTime,
-      rawText: rawText
-    });
+    for (let cIdx = 0; cIdx < codes.length; cIdx++) {
+      items.push({
+        rowIndex: r + 1, // Dòng 1-indexed trong Google Sheet
+        date: dateStr,
+        voucherNum: voucherNum ? ("Mã " + voucherNum) : (codes.length > 1 ? ("Mã " + (cIdx + 1)) : ""),
+        product: product,
+        code: codes[cIdx],
+        isUsed: isUsed,
+        usedTime: usedTime,
+        rawText: rawText
+      });
+    }
   }
 
   // Sắp xếp ngày tăng dần
@@ -428,11 +502,15 @@ function filterPmh2RawDataForTargetUsers(rawData) {
     return l.includes("PMH") || 
            l.includes("➜") || 
            l.includes("❌") || 
-           /hết lượt|không tồn tại|thất bại|không hợp lệ/i.test(l);
+           /hết lượt|đã hết|không tồn tại|không có|thất bại|không hợp lệ|\blỗi\b/i.test(l);
   }
 
   function isSeparator(l) {
-    return /^[━\-=─_~*#]{3,}$/.test(l);
+    return /^[━\-=─_~*#•·.]{3,}$/.test(l);
+  }
+
+  function isTimestampOnly(l) {
+    return /^(?:\d{1,2}:\d{2}(?::\d{2})?|\d{1,2}[\/\-\.]\d{1,2}(?:[\/\-\.]\d{2,4})?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?)$/.test(l);
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -451,8 +529,13 @@ function filterPmh2RawDataForTargetUsers(rawData) {
       }
     }
 
+    if (matchedUser && isVoucher && !isSep) {
+      resultLines.push(trimmed);
+      continue;
+    }
+
     if (matchedUser && !isVoucher && !isSep) {
-      resultLines.push(lines[i].trim());
+      resultLines.push(trimmed);
 
       let j = i + 1;
       while (j < lines.length) {
@@ -464,6 +547,7 @@ function filterPmh2RawDataForTargetUsers(rawData) {
 
         const nextIsVoucher = isVoucherOrStatus(nextTrimmed);
         const nextIsSep = isSeparator(nextTrimmed);
+        const nextIsTime = isTimestampOnly(nextTrimmed);
         let nextIsTargetUser = false;
         for (let u = 0; u < targetUsers.length; u++) {
           if (nextTrimmed.includes(targetUsers[u])) {
@@ -474,15 +558,15 @@ function filterPmh2RawDataForTargetUsers(rawData) {
         nextIsTargetUser = nextIsTargetUser && !nextIsVoucher && !nextIsSep;
 
         // Nếu gặp User khác hoặc User mục tiêu tiếp theo -> dừng khối hiện tại
-        if (nextIsTargetUser || (!nextIsVoucher && !nextIsSep)) {
+        if (nextIsTargetUser || (!nextIsVoucher && !nextIsSep && !nextIsTime)) {
           break;
         }
 
         if (nextIsVoucher) {
-          resultLines.push(lines[j].trim());
+          resultLines.push(nextTrimmed);
           j++;
         } else if (nextIsSep) {
-          resultLines.push(lines[j].trim());
+          resultLines.push(nextTrimmed);
           j++;
           break;
         } else {

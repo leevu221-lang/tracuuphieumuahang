@@ -3357,6 +3357,96 @@ CMA_HOA_7721_TC
       return pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
     }
 
+    // Chuẩn hóa chuỗi ngày (DD/MM/YYYY, D-M-YYYY, YYYY-MM-DD, DD/MM) -> DD/MM/YYYY
+    function normalizeDateStr(input) {
+      if (!input) return '';
+      const s = String(input).trim();
+      const pad = (n) => (n < 10 ? '0' + n : String(n));
+      let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+      if (m) {
+        const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+        if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return pad(d) + '/' + pad(mo) + '/' + y;
+      }
+      m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+      if (m) {
+        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return pad(d) + '/' + pad(mo) + '/' + y;
+      }
+      m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})$/);
+      if (m) {
+        const d = Number(m[1]), mo = Number(m[2]), y = new Date().getFullYear();
+        if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return pad(d) + '/' + pad(mo) + '/' + y;
+      }
+      return '';
+    }
+
+    function isLikelyVoucherCode(code) {
+      const s = String(code || '').trim();
+      if (!s || /\s/.test(s)) return false;
+      const norm = normCode(s);
+      return norm.length >= 4 && /^[A-Za-z0-9_-]+$/.test(s);
+    }
+
+    function getSheet1DedupKey(item) {
+      const rawCode = String(item && item.code ? item.code : '').trim();
+      if (isLikelyVoucherCode(rawCode)) {
+        return 'code:' + normCode(rawCode);
+      }
+      const prodKey = typeof boDauTiengViet === 'function'
+        ? boDauTiengViet(item && item.product ? item.product : '')
+        : String(item && item.product ? item.product : '').toLowerCase().trim();
+      const codeKey = typeof boDauTiengViet === 'function'
+        ? boDauTiengViet(rawCode)
+        : rawCode.toLowerCase().trim();
+      return 'text:' + prodKey + '|' + codeKey;
+    }
+
+    function normalizePmh2Item(item, idx) {
+      const src = item || {};
+      const userId = String(src.userId || '').trim();
+      const rawText = String(src.rawText || '').trim();
+      let pmhType = String(src.pmhType || '').trim();
+      const pmhCodeRaw = String(src.pmhCode || '').trim();
+      const cleanRaw = typeof boDauTiengViet === 'function' ? boDauTiengViet(rawText) : rawText.toLowerCase();
+      const isError = typeof src.isError === 'boolean'
+        ? src.isError
+        : (rawText.includes('❌') || /da het|het luot|khong ton tai|khong co|that bai|khong hop le|\bloi\b|\bsai\b/.test(cleanRaw));
+
+      if (!pmhType && rawText) {
+        const mType = rawText.match(/(?:➜\s*)?(PMH[^:]*?)(?:\s*:|$)/i);
+        if (mType) pmhType = mType[1].trim();
+      }
+      const isICT = typeof src.isICT === 'boolean'
+        ? src.isICT
+        : (pmhType.toUpperCase().includes('ICT') || rawText.toUpperCase().includes('ICT'));
+      if (!pmhType) {
+        pmhType = isICT ? 'PMH ICT' : 'PMH MM';
+      }
+
+      const defaultUserRaw = userId === '43751'
+        ? '43751 (Linh)'
+        : (userId === '7721' ? '7721 (Hoa)' : (userId || 'User'));
+      const userRaw = String(src.userRaw || '').trim() || defaultUserRaw;
+      const pmhCode = pmhCodeRaw || (isError ? 'N/A' : '');
+      const statusText = String(src.statusText || '').trim() || (isError ? (rawText.replace(/^➜\s*/, '').trim() || 'Thất bại') : 'Thành công');
+      const id = src.id || ('pmh2_' + (userId || 'u') + '_' + (normCode(pmhCode) || (idx != null ? idx : 0)));
+
+      return Object.assign({}, src, {
+        id: id,
+        userId: userId,
+        userRaw: userRaw,
+        pmhType: pmhType,
+        pmhCode: pmhCode || 'N/A',
+        isICT: isICT,
+        isError: isError,
+        statusText: statusText,
+        rawText: rawText,
+        isUsed: !!src.isUsed,
+        usedTime: src.usedTime ? String(src.usedTime) : '',
+        sheetRowIndex: src.sheetRowIndex != null ? src.sheetRowIndex : ((idx != null ? idx : 0) + 2)
+      });
+    }
+
     function parseDocItems(data) {
       if (!data) return [];
       try {
@@ -3369,10 +3459,14 @@ CMA_HOA_7721_TC
 
     function sortDateStrings(arr) {
       if (!Array.isArray(arr)) return [];
-      const valid = arr.filter(d => d && typeof d === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d.trim()));
-      return valid.sort((a, b) => {
-        const pA = a.trim().split('/').map(Number);
-        const pB = b.trim().split('/').map(Number);
+      const unique = new Set();
+      arr.forEach(d => {
+        const norm = normalizeDateStr(d);
+        if (norm) unique.add(norm);
+      });
+      return Array.from(unique).sort((a, b) => {
+        const pA = a.split('/').map(Number);
+        const pB = b.split('/').map(Number);
         return new Date(pA[2], pA[1] - 1, pA[0]) - new Date(pB[2], pB[1] - 1, pB[0]);
       });
     }
@@ -3486,15 +3580,19 @@ CMA_HOA_7721_TC
       const rawItems = overlayPending(parseDocItems(data), pendingSheet1Writes, 'code');
       const defDate = getDefaultSystemDate();
       const items = rawItems.map(i => {
-        const itemDate = (i.date && String(i.date).trim()) ? String(i.date).trim() : defDate;
-        return Object.assign({}, i, { date: itemDate });
+        const normDate = normalizeDateStr(i.date) || defDate;
+        return Object.assign({}, i, { date: normDate });
       });
       let dates = [];
       let products = [];
       try { if (data.datesJson) dates = JSON.parse(data.datesJson); } catch (e) {}
       try { if (data.productsJson) products = JSON.parse(data.productsJson); } catch (e) {}
 
-      const itemDates = new Set((dates || []).filter(d => d && typeof d === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d.trim())));
+      const itemDates = new Set();
+      (dates || []).forEach(d => {
+        const norm = normalizeDateStr(d);
+        if (norm) itemDates.add(norm);
+      });
       items.forEach(i => { if (i.date) itemDates.add(i.date); });
       dates = sortDateStrings(Array.from(itemDates));
       if (!dates.length && items.length) dates = [defDate];
@@ -3517,8 +3615,8 @@ CMA_HOA_7721_TC
       const loadingBox = document.getElementById('loadingBoxPmh2');
       if (loadingBox) loadingBox.style.display = 'none';
       if (!doc || !doc.exists) return false;
-      const items = overlayPending(parseDocItems(doc.data()), pendingPmh2Writes, 'pmhCode');
-      state.pmh2Items = items;
+      const rawItems = overlayPending(parseDocItems(doc.data()), pendingPmh2Writes, 'pmhCode');
+      state.pmh2Items = rawItems.map((it, idx) => normalizePmh2Item(it, idx));
       renderPmh2List();
       return true;
     }
@@ -4087,6 +4185,77 @@ CMA_HOA_7721_TC
       document.head.appendChild(script);
     }
 
+    function isPmh2SeparatorLine(l) {
+      return /^[━\-=─_~*#•·.]{3,}$/.test(String(l || '').trim());
+    }
+
+    function isPmh2VoucherOrStatusLine(l) {
+      const s = String(l || '').trim();
+      if (!s) return false;
+      const clean = boDauTiengViet(s);
+      return s.includes('PMH') ||
+             s.includes('➜') ||
+             s.includes('❌') ||
+             /\bpmh\b/i.test(clean) ||
+             /het luot|da het|khong ton tai|khong co|that bai|khong hop le|\bloi\b/.test(clean);
+    }
+
+    function isPmh2TimestampOnlyLine(l) {
+      const s = String(l || '').trim();
+      return /^(?:\d{1,2}:\d{2}(?::\d{2})?|\d{1,2}[\/\-\.]\d{1,2}(?:[\/\-\.]\d{2,4})?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?)$/.test(s);
+    }
+
+    function parsePmh2VoucherLineDetails(pmhLine) {
+      const line = String(pmhLine || '').trim();
+      const cleanLine = boDauTiengViet(line);
+      const isError = line.includes('❌') ||
+                      /da het|het luot|khong ton tai|khong co|that bai|khong hop le|\bloi\b|\bsai\b/.test(cleanLine);
+
+      let pmhType = '';
+      let pmhCode = '';
+      let statusText = isError ? (line.replace(/^➜\s*/, '').trim() || 'Thất bại') : 'Thành công';
+
+      if (!isError) {
+        const match = line.match(/(?:➜\s*)?(PMH[^:]*?)\s*:\s*([A-Za-z0-9_-]{4,24})/i);
+        if (match) {
+          pmhType = match[1].trim();
+          pmhCode = match[2].trim().toUpperCase();
+        } else {
+          const lastColon = line.lastIndexOf(':');
+          if (lastColon !== -1) {
+            const left = line.substring(0, lastColon).replace(/^➜\s*/, '').trim();
+            const rightToken = line.substring(lastColon + 1).trim().match(/^([A-Za-z0-9_-]{4,24})/);
+            if (rightToken) {
+              pmhCode = rightToken[1].toUpperCase();
+              const mTypeLeft = left.match(/(PMH.*)/i);
+              pmhType = mTypeLeft ? mTypeLeft[1].trim() : left;
+            }
+          }
+          if (!pmhCode) {
+            const mType = line.match(/(PMH\s*[A-Za-z0-9_-]*)/i);
+            if (mType) pmhType = mType[1].trim();
+            const tokens = line.split(/[\s,;|\/]+/).map(t => t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')).filter(Boolean);
+            for (let t = tokens.length - 1; t >= 0; t--) {
+              if (isStrictVoucherToken(tokens[t]) && !/^(43751|7721)$/i.test(tokens[t]) && !/^PMH/i.test(tokens[t])) {
+                pmhCode = tokens[t].toUpperCase();
+                break;
+              }
+            }
+          }
+        }
+      } else {
+        const mType = line.match(/(PMH\s*[A-Za-z0-9_-]*)/i);
+        if (mType) pmhType = mType[1].trim();
+      }
+
+      const isICT = pmhType.toUpperCase().includes('ICT') || line.toUpperCase().includes('ICT');
+      if (!pmhType) {
+        pmhType = isICT ? 'PMH ICT' : 'PMH MM';
+      }
+
+      return { pmhType, pmhCode, isICT, isError, statusText };
+    }
+
     function parsePmh2GvizData(res) {
       const loadingBox = document.getElementById('loadingBoxPmh2');
       if (loadingBox) loadingBox.style.display = 'none';
@@ -4099,91 +4268,91 @@ CMA_HOA_7721_TC
       const targetUsers = ['43751', '7721'];
       const items = [];
 
+      const buildItem = (matchedUser, userRaw, userRowIdx, pmhLine, pmhRowIdx) => {
+        const details = parsePmh2VoucherLineDetails(pmhLine);
+
+        // Kiểm tra trạng thái đã sử dụng từ Cột B / Cột C của Google Sheet
+        let isUsedFromSheet = false;
+        let usedTimeFromSheet = '';
+
+        const checkRowStatus = (rIdx) => {
+          if (rIdx >= 0 && rIdx < rawRows.length && rawRows[rIdx] && rawRows[rIdx].c) {
+            const c1 = rawRows[rIdx].c[1];
+            const c2 = rawRows[rIdx].c[2];
+            const colB = c1 ? (c1.v != null ? c1.v : c1.f) : null;
+            const colC = c2 ? (c2.v != null ? c2.v : c2.f) : null;
+            if (colB === true || String(colB).toUpperCase() === 'TRUE' || String(colB).toLowerCase().includes('dùng') || colB === 1 || colB === '1') {
+              isUsedFromSheet = true;
+              if (colC) usedTimeFromSheet = String(colC);
+            }
+          }
+        };
+
+        if (pmhRowIdx !== -1) checkRowStatus(pmhRowIdx);
+        if (pmhRowIdx === -1 || pmhRowIdx === userRowIdx) checkRowStatus(userRowIdx);
+
+        // Kết hợp trạng thái từ Local Storage
+        let isUsed = isUsedFromSheet;
+        let usedTime = usedTimeFromSheet;
+        if (details.pmhCode) {
+          const cleanCode = details.pmhCode.trim().toUpperCase();
+          if (localStatusMap[cleanCode]) {
+            isUsed = localStatusMap[cleanCode].used;
+            if (localStatusMap[cleanCode].time) usedTime = localStatusMap[cleanCode].time;
+          }
+        }
+
+        const targetSheetRow = (pmhRowIdx !== -1 ? pmhRowIdx : userRowIdx) + 1;
+        items.push(normalizePmh2Item({
+          id: 'pmh2_' + matchedUser + '_' + targetSheetRow + '_' + items.length,
+          userId: matchedUser,
+          userRaw: userRaw,
+          pmhType: details.pmhType,
+          pmhCode: details.pmhCode || 'N/A',
+          isICT: details.isICT,
+          isError: details.isError,
+          statusText: details.statusText,
+          rawText: pmhLine,
+          isUsed: isUsed,
+          usedTime: usedTime,
+          sheetRowIndex: targetSheetRow
+        }, items.length));
+      };
+
+      let activeUser = null;
+      let activeUserRaw = '';
+      let activeUserRowIdx = -1;
+
       for (let i = 0; i < rawLines.length; i++) {
         const currentLine = rawLines[i];
+        if (!currentLine) continue;
+
+        if (isPmh2SeparatorLine(currentLine)) {
+          activeUser = null;
+          activeUserRaw = '';
+          activeUserRowIdx = -1;
+          continue;
+        }
+
         const matchedUser = targetUsers.find(u => currentLine.includes(u));
+        const isVoucher = isPmh2VoucherOrStatusLine(currentLine);
+
         if (matchedUser) {
-          let pmhLine = '';
-          let pmhRowIdx = -1;
-          for (let j = 1; j <= 2 && (i + j) < rawLines.length; j++) {
-            const next = rawLines[i + j];
-            if (next.includes('PMH') || next.includes('➜') || next.includes('❌')) {
-              pmhLine = next;
-              pmhRowIdx = i + j;
-              break;
-            }
+          activeUser = matchedUser;
+          activeUserRowIdx = i;
+          if (isVoucher) {
+            const mUserPart = currentLine.split(/➜|\bPMH\b|❌/i)[0].trim().replace(/[:\-–—|]+$/, '').trim();
+            activeUserRaw = mUserPart || (matchedUser === '43751' ? '43751 (Linh)' : '7721 (Hoa)');
+            buildItem(matchedUser, activeUserRaw, i, currentLine, i);
+          } else {
+            activeUserRaw = currentLine;
           }
-
-          const isError = pmhLine.includes('❌') || 
-                          pmhLine.toLowerCase().includes('đã hết') || 
-                          pmhLine.toLowerCase().includes('không tồn tại') || 
-                          pmhLine.toLowerCase().includes('sai');
-
-          let pmhType = '';
-          let pmhCode = '';
-          let statusText = isError ? 'Thất bại' : 'Thành công';
-
-          const match = pmhLine.match(/(?:➜\s*)?(PMH\s*[^:]+)\s*:\s*([A-Za-z0-9]+)/i);
-          if (match) {
-            pmhType = match[1].trim();
-            pmhCode = match[2].trim();
-          } else if (isError) {
-            statusText = pmhLine.replace(/^➜\s*/, '').trim();
-          } else if (pmhLine.includes('ICT')) {
-            pmhType = 'PMH ICT';
-          } else if (pmhLine.includes('MM')) {
-            pmhType = 'PMH MM';
-          }
-
-          const isICT = pmhType.toUpperCase().includes('ICT') || pmhLine.toUpperCase().includes('ICT');
-
-          // Kiểm tra trạng thái đã sử dụng từ Cột B / Cột C của Google Sheet
-          let isUsedFromSheet = false;
-          let usedTimeFromSheet = '';
-
-          const checkRowStatus = (rIdx) => {
-            if (rIdx >= 0 && rIdx < rawRows.length && rawRows[rIdx] && rawRows[rIdx].c) {
-              const c1 = rawRows[rIdx].c[1];
-              const c2 = rawRows[rIdx].c[2];
-              const colB = c1 ? (c1.v != null ? c1.v : c1.f) : null;
-              const colC = c2 ? (c2.v != null ? c2.v : c2.f) : null;
-              if (colB === true || String(colB).toUpperCase() === 'TRUE' || String(colB).toLowerCase().includes('dùng') || colB === 1 || colB === '1') {
-                isUsedFromSheet = true;
-                if (colC) usedTimeFromSheet = String(colC);
-              }
-            }
-          };
-
-          if (pmhRowIdx !== -1) checkRowStatus(pmhRowIdx);
-          checkRowStatus(i);
-
-          // Kết hợp trạng thái từ Local Storage
-          let isUsed = isUsedFromSheet;
-          let usedTime = usedTimeFromSheet;
-          if (pmhCode) {
-            const cleanCode = pmhCode.trim().toUpperCase();
-            if (localStatusMap[cleanCode]) {
-              isUsed = localStatusMap[cleanCode].used;
-              if (localStatusMap[cleanCode].time) usedTime = localStatusMap[cleanCode].time;
-            }
-          }
-
-          const targetSheetRow = (pmhRowIdx !== -1 ? pmhRowIdx : i) + 1;
-
-          items.push({
-            id: 'pmh2_' + matchedUser + '_' + i,
-            userId: matchedUser,
-            userRaw: currentLine,
-            pmhType: pmhType || (isICT ? 'PMH ICT' : 'PMH MM'),
-            pmhCode: pmhCode || 'N/A',
-            isICT: isICT,
-            isError: isError,
-            statusText: statusText,
-            rawText: pmhLine,
-            isUsed: isUsed,
-            usedTime: usedTime,
-            sheetRowIndex: targetSheetRow
-          });
+        } else if (isVoucher && activeUser) {
+          buildItem(activeUser, activeUserRaw, activeUserRowIdx, currentLine, i);
+        } else if (!isPmh2TimestampOnlyLine(currentLine)) {
+          activeUser = null;
+          activeUserRaw = '';
+          activeUserRowIdx = -1;
         }
       }
 
@@ -4194,18 +4363,16 @@ CMA_HOA_7721_TC
 
       for (const item of items) {
         if (!item.isError && item.pmhCode && item.pmhCode !== 'N/A') {
-          // Chuẩn hoá mã phiếu mua hàng: chỉ lấy chữ và số viết hoa để so khớp chính xác
-          const normCode = String(item.pmhCode).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-          if (codeMap.has(normCode)) {
-            const existing = codeMap.get(normCode);
-            // Hợp nhất trạng thái đã sử dụng nếu có bản ghi đã dùng
+          const norm = String(item.pmhCode).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+          if (codeMap.has(norm)) {
+            const existing = codeMap.get(norm);
             if (item.isUsed && !existing.isUsed) {
               existing.isUsed = true;
               existing.usedTime = item.usedTime;
             }
-            continue; // Bỏ qua vì TRÙNG MÃ PMH, chỉ giữ lại 1 mã duy nhất
+            continue;
           }
-          codeMap.set(normCode, item);
+          codeMap.set(norm, item);
         }
         uniqueItems.push(item);
       }
@@ -4287,9 +4454,17 @@ CMA_HOA_7721_TC
 
         if (q) {
           const userClean = boDauTiengViet(item.userRaw);
+          const userIdClean = boDauTiengViet(item.userId);
           const codeClean = boDauTiengViet(item.pmhCode);
           const typeClean = boDauTiengViet(item.pmhType);
-          if (userClean.indexOf(q) === -1 && codeClean.indexOf(q) === -1 && typeClean.indexOf(q) === -1) {
+          const rawClean = boDauTiengViet(item.rawText);
+          if (
+            userClean.indexOf(q) === -1 &&
+            userIdClean.indexOf(q) === -1 &&
+            codeClean.indexOf(q) === -1 &&
+            typeClean.indexOf(q) === -1 &&
+            rawClean.indexOf(q) === -1
+          ) {
             return false;
           }
         }
@@ -4493,6 +4668,338 @@ CMA_HOA_7721_TC
     }
 
     /**
+     * PHÂN TÍCH LINH HOẠT DỮ LIỆU THÔ PHIẾU MUA HÀNG (SHEET 1 / PMH)
+     * Hỗ trợ mọi định dạng dán vào: có/không có ngày, ngày ở dòng riêng, tên SP ở dòng riêng,
+     * nhiều mã trên cùng 1 dòng, copy từ Excel/Google Sheets (Tab, kèm cột TRUE/FALSE),
+     * dấu phân cách :, ➜, ->, |, -, hoặc chỉ danh sách mã phiếu.
+     */
+    function isStrictVoucherToken(tok) {
+      const s = String(tok || '').trim();
+      if (!/^[A-Za-z0-9_-]{5,24}$/.test(s)) return false;
+      const upper = s.toUpperCase();
+      if (/^(TRUE|FALSE|STT|DATE|NGAY|CODE|NOTE|STATUS|NULL|NONE|ADMIN|EVENT|TOTAL|PMH)$/.test(upper)) return false;
+      const hasDigit = /\d/.test(s);
+      const hasLetter = /[A-Za-z]/.test(s);
+      if (hasDigit && hasLetter) return true;
+      if (hasDigit && s.length >= 6) return true;
+      if (hasLetter && s === upper && s.length >= 6) return true;
+      return false;
+    }
+
+    function isStandaloneCodeLine(line) {
+      if (!line) return false;
+      const m = line.match(/^(?:(?:Mã(?:\s*số|\s*phiếu|\s*PMH)?\s*)?(\d+)\s*[.):\-–—]\s*|[•·\-\*➜➤►▶]+\s*)?([A-Za-z0-9_-]{6,24})\s*$/i);
+      if (!m) return false;
+      return isStrictVoucherToken(m[2]);
+    }
+
+    function isStatusTokenCell(val) {
+      const s = boDauTiengViet(String(val || ''));
+      return s === 'true' || s === 'false' || s === 'da su dung' || s === 'da dung' || s === 'chua su dung' || s === 'chua dung' || s === 'x';
+    }
+
+    function isUsedStatusCell(val) {
+      const s = boDauTiengViet(String(val || ''));
+      return s === 'true' || s === 'da su dung' || s === 'da dung' || s === 'x' || s === '1';
+    }
+
+    function isTableHeaderLine(line) {
+      const clean = boDauTiengViet(line).replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return false;
+      if (/^noi dung phieu mua hang(\s+da su dung)?(\s+thoi gian su dung)?$/.test(clean)) return true;
+      if (/^(stt\s+)?(ngay\s+)?(ten\s+)?san pham\s+(ma\s+)?(phieu|pmh|voucher|code)(\s+trang thai)?$/.test(clean)) return true;
+      if (/^(stt\s+)?(ma\s+)?(phieu|pmh|voucher|code)\s+(ten\s+)?san pham$/.test(clean)) return true;
+      return false;
+    }
+
+    function stripUnbalancedExcelQuotes(line) {
+      let s = String(line || '').trim();
+      if (!s) return '';
+      // Khi copy ô nhiều dòng từ Excel/Sheets, dòng đầu có " ở đầu và dòng cuối có " ở cuối
+      if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+        const inner = s.slice(1, -1);
+        if (inner.indexOf('"') === -1 || inner.includes('""')) {
+          s = inner.replace(/""/g, '"').trim();
+        }
+      } else {
+        const quoteCount = (s.match(/"/g) || []).length;
+        if (quoteCount % 2 === 1) {
+          if (s.startsWith('"')) s = s.slice(1).trim();
+          else if (s.endsWith('"') && !/(?:^|\s)\d{1,3}"$/.test(s)) s = s.slice(0, -1).trim();
+        }
+      }
+      return s;
+    }
+
+    function splitMultiCodes(codePart) {
+      const raw = String(codePart || '').trim();
+      if (!raw) return [];
+      if (/[,;|]/.test(raw) || /\s+\/\s+/.test(raw)) {
+        const parts = raw.split(/\s*(?:[,;|]|\/)\s*/).map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2 && parts.every(p => isStrictVoucherToken(p))) {
+          return parts;
+        }
+      }
+      return [raw];
+    }
+
+    function extractVoucherNumAndRest(text) {
+      let rest = String(text || '').trim();
+      let voucherNum = '';
+      // Loại bỏ đầu dòng dạng bullet/arrow
+      rest = rest.replace(/^[➜➤►▶•·]+\s*/, '').trim();
+
+      const mLong = rest.match(/^(?:(?:STT|Số|#)\s*)?Mã\s*(?:Phiếu\s*mua\s*hàng|Phiếu|PMH)\s*(\d+)\s*(?:[-–—:]\s*)?(?:dùng\s*cho\s*)?(.*)$/i);
+      if (mLong && mLong[2] && mLong[2].trim()) {
+        voucherNum = mLong[1].trim();
+        rest = mLong[2].trim();
+        return { voucherNum, rest };
+      }
+
+      const mShort = rest.match(/^Mã\s*(\d+)\s*[-–—]\s*(?:dùng\s*cho\s*)?(.*)$/i);
+      if (mShort && mShort[2] && mShort[2].trim()) {
+        voucherNum = mShort[1].trim();
+        rest = mShort[2].trim();
+        return { voucherNum, rest };
+      }
+
+      return { voucherNum, rest };
+    }
+
+    function parsePmh1RawText(rawData) {
+      const defDate = getDefaultSystemDate();
+      const rawLines = String(rawData || '')
+        .split(/\r?\n/)
+        .map(stripUnbalancedExcelQuotes)
+        .filter(l => l && !/^[━\-=─_~*#•·.]{3,}$/.test(l) && !isTableHeaderLine(l));
+
+      const items = [];
+      let skippedLines = 0;
+      let currentDate = defDate;
+      let currentProduct = '';
+      let pendingVoucherNum = '';
+
+      const pushItems = (dateStr, voucherNum, product, codePart, rawLine, isUsed, usedTime) => {
+        const cleanProd = String(product || '').trim() || 'Phiếu mua hàng';
+        const codes = splitMultiCodes(codePart);
+        codes.forEach((c, cIdx) => {
+          const cleanCode = String(c || '').trim();
+          if (!cleanCode) return;
+          const vNum = voucherNum
+            ? ('Mã ' + voucherNum)
+            : (codes.length > 1 ? ('Mã ' + (cIdx + 1)) : '');
+          items.push({
+            rowIndex: items.length + 2,
+            date: normalizeDateStr(dateStr) || defDate,
+            voucherNum: vNum,
+            product: cleanProd,
+            code: cleanCode,
+            rawText: rawLine,
+            isUsed: !!isUsed,
+            usedTime: isUsed ? (usedTime || '') : ''
+          });
+        });
+      };
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const originalLine = rawLines[i];
+        let line = originalLine;
+        let lineDate = currentDate;
+        let lineIsUsed = false;
+        let lineUsedTime = '';
+
+        // 1. Xử lý dữ liệu copy từ Excel / Google Sheets (chứa dấu Tab)
+        if (line.indexOf('\t') !== -1) {
+          let cells = line.split('\t').map(stripUnbalancedExcelQuotes).filter(Boolean);
+          if (!cells.length) continue;
+
+          // Tách cột trạng thái & thời gian ở cuối nếu copy từ bảng đã có checkbox
+          if (cells.length >= 3 && isStatusTokenCell(cells[cells.length - 2]) && /\d{1,2}[\/\-]\d{1,2}/.test(cells[cells.length - 1])) {
+            lineIsUsed = isUsedStatusCell(cells[cells.length - 2]);
+            lineUsedTime = lineIsUsed ? cells[cells.length - 1] : '';
+            cells = cells.slice(0, -2);
+          } else if (cells.length >= 2 && isStatusTokenCell(cells[cells.length - 1])) {
+            lineIsUsed = isUsedStatusCell(cells[cells.length - 1]);
+            cells = cells.slice(0, -1);
+          }
+
+          if (!cells.length) continue;
+
+          // Bỏ cột STT ở đầu nếu có >= 3 cột
+          let tabVoucherNum = '';
+          if (cells.length >= 3 && /^\d{1,4}\.?$/.test(cells[0])) {
+            tabVoucherNum = cells[0].replace(/\.$/, '');
+            cells = cells.slice(1);
+          }
+
+          // Tách cột Ngày ở đầu nếu có
+          const firstDateNorm = normalizeDateStr(cells[0].replace(/^Ngày\s+/i, ''));
+          if (firstDateNorm && cells.length >= 2) {
+            lineDate = firstDateNorm;
+            cells = cells.slice(1);
+          }
+
+          if (cells.length === 1) {
+            line = cells[0];
+          } else if (cells.length === 2) {
+            let left = cells[0], right = cells[1];
+            if (isStrictVoucherToken(left) && !isStrictVoucherToken(right)) {
+              const tmp = left; left = right; right = tmp;
+            }
+            const ext = extractVoucherNumAndRest(left);
+            pushItems(lineDate, ext.voucherNum || tabVoucherNum, ext.rest.replace(/:+\s*$/, ''), right, originalLine, lineIsUsed, lineUsedTime);
+            continue;
+          } else {
+            // >= 3 cột còn lại: kiểm tra xem có phải [Sản phẩm, Mã 1, Mã 2, ...] không
+            const tailAllCodes = cells.slice(1).every(c => isStrictVoucherToken(c));
+            if (tailAllCodes) {
+              const ext = extractVoucherNumAndRest(cells[0]);
+              cells.slice(1).forEach((c, cIdx) => {
+                pushItems(lineDate, ext.voucherNum || String(cIdx + 1), ext.rest.replace(/:+\s*$/, ''), c, originalLine, lineIsUsed, lineUsedTime);
+              });
+              continue;
+            }
+            // Trường hợp [Mã X, Sản phẩm, Mã phiếu]
+            const mNumCell = cells[0].match(/^(?:Mã\s*(?:Phiếu\s*mua\s*hàng|Phiếu|PMH)?\s*)?(\d+)$/i);
+            if (mNumCell && cells.length === 3) {
+              pushItems(lineDate, mNumCell[1], cells[1].replace(/:+\s*$/, ''), cells[2], originalLine, lineIsUsed, lineUsedTime);
+              continue;
+            }
+            const prodCombined = cells.slice(0, -1).join(' - ');
+            const ext = extractVoucherNumAndRest(prodCombined);
+            pushItems(lineDate, ext.voucherNum || tabVoucherNum, ext.rest.replace(/:+\s*$/, ''), cells[cells.length - 1], originalLine, lineIsUsed, lineUsedTime);
+            continue;
+          }
+        }
+
+        // 2. Dòng tiêu đề chỉ chứa Ngày (vd: "Ngày 12/12/2026" hoặc "12/12/2026:")
+        const dateHeaderMatch = line.match(/^(?:[-–—*•]+\s*)?(?:Ngày\s+)?(\d{1,2}[\/\-\.]\d{1,2}(?:[\/\-\.]\d{4})?)\s*[:\-–—*•]*$/i);
+        if (dateHeaderMatch) {
+          const normH = normalizeDateStr(dateHeaderMatch[1]);
+          if (normH) {
+            currentDate = normH;
+            currentProduct = '';
+            pendingVoucherNum = '';
+            continue;
+          }
+        }
+
+        // 3. Tách tiền tố Ngày ở đầu dòng (vd: "Ngày 27/09/2026 : ...", "27/09/2026 - ...", "Ngày 27/09/2026 ...")
+        let rest = line;
+        const datePrefixMatch = line.match(/^(?:Ngày\s+)?(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4})\s*[:\-–—|]\s*(.*)$/i)
+          || line.match(/^Ngày\s+(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4})\s+(.*)$/i);
+        if (datePrefixMatch) {
+          const normP = normalizeDateStr(datePrefixMatch[1]);
+          if (normP) {
+            lineDate = normP;
+            rest = datePrefixMatch[2].trim();
+          }
+        }
+
+        if (!rest) {
+          currentDate = lineDate;
+          continue;
+        }
+
+        // 4. Tách tiền tố "Mã Phiếu mua hàng X - dùng cho ..."
+        const extracted = extractVoucherNumAndRest(rest);
+        let voucherNum = extracted.voucherNum;
+        rest = extracted.rest;
+
+        // 5. Dòng tiêu đề sản phẩm kết thúc bằng dấu ":" (mã nằm ở các dòng bên dưới)
+        if (/:\s*$/.test(rest)) {
+          currentProduct = rest.replace(/:+\s*$/, '').trim();
+          pendingVoucherNum = voucherNum;
+          continue;
+        }
+
+        // 6. Chiến lược A: Phân tách theo dấu hai chấm ":"
+        if (rest.indexOf(':') !== -1) {
+          let product = '';
+          let codePart = '';
+
+          // Ưu tiên khớp dạng "... : CODE" hoặc "... : CODE1, CODE2" ở cuối (an toàn khi tên SP cũng có dấu ":")
+          const trailingCodeColon = rest.match(/^(.+?)\s*:\s*([A-Za-z0-9_-]{4,24}(?:\s*[,;/|]\s*[A-Za-z0-9_-]{4,24})*)\s*$/);
+          if (trailingCodeColon) {
+            product = trailingCodeColon[1].trim();
+            codePart = trailingCodeColon[2].trim();
+          } else {
+            // Nếu có ghi chú chứa dấu ":" ở sau mã (vd: "Chảo: GVWXL5VHAA (HSD: 31/12/2026)")
+            const midCodeColon = rest.match(/^(.+?)\s*:\s*([A-Za-z0-9_-]{6,20})(?:\s+[\(\[].*:\s*.*[\)\]])$/);
+            if (midCodeColon && isStrictVoucherToken(midCodeColon[2])) {
+              product = midCodeColon[1].trim();
+              codePart = midCodeColon[2].trim();
+            } else {
+              const lastColon = rest.lastIndexOf(':');
+              product = rest.substring(0, lastColon).trim();
+              codePart = rest.substring(lastColon + 1).trim();
+            }
+          }
+
+          // Nếu vế trái trống hoặc chỉ là nhãn chung ("Mã", "Mã phiếu", "Code") thì dùng tiêu đề sản phẩm đang mở
+          const prodNorm = boDauTiengViet(product);
+          if (!product || /^(ma|ma phieu|ma pmh|code|voucher|pmh)(\s*\d+)?$/.test(prodNorm)) {
+            const mNumLeft = product.match(/(\d+)$/);
+            if (mNumLeft && !voucherNum) voucherNum = mNumLeft[1];
+            product = currentProduct || product || 'Phiếu mua hàng';
+          }
+
+          if (codePart) {
+            pushItems(lineDate, voucherNum || pendingVoucherNum, product, codePart, originalLine, lineIsUsed, lineUsedTime);
+            pendingVoucherNum = '';
+            continue;
+          }
+        }
+
+        // 7. Chiến lược B: Dòng chỉ gồm mã phiếu (hoặc "1. CODE", "- CODE") gắn với tiêu đề sản phẩm ở trên
+        const standaloneMatch = rest.match(/^(?:(?:Mã(?:\s*số|\s*phiếu|\s*PMH)?\s*)?(\d+)\s*[.):\-–—]\s*|[•·\-\*➜➤►▶]+\s*)?([A-Za-z0-9_-]{6,24})\s*$/i);
+        if (standaloneMatch && isStrictVoucherToken(standaloneMatch[2])) {
+          const vNum = voucherNum || pendingVoucherNum || (standaloneMatch[1] ? standaloneMatch[1].trim() : '');
+          pushItems(lineDate, vNum, currentProduct || 'Phiếu mua hàng', standaloneMatch[2].trim(), originalLine, lineIsUsed, lineUsedTime);
+          pendingVoucherNum = '';
+          continue;
+        }
+
+        // Kiểm tra nhìn trước: nếu dòng tiếp theo là mã phiếu đứng riêng -> dòng hiện tại là tên sản phẩm
+        const nextLine = (i + 1 < rawLines.length) ? rawLines[i + 1] : '';
+        if (nextLine && isStandaloneCodeLine(nextLine)) {
+          currentProduct = rest;
+          pendingVoucherNum = voucherNum;
+          continue;
+        }
+
+        // 8. Chiến lược C: Phân tách bằng mũi tên / gạch đứng (➜, =>, ->, |)
+        const arrowMatch = rest.match(/^(.+?)\s*(?:➜|➤|=>|->|\|)\s*(.+)$/);
+        if (arrowMatch && arrowMatch[1].trim() && arrowMatch[2].trim()) {
+          pushItems(lineDate, voucherNum || pendingVoucherNum, arrowMatch[1].trim(), arrowMatch[2].trim(), originalLine, lineIsUsed, lineUsedTime);
+          pendingVoucherNum = '';
+          continue;
+        }
+
+        // 9. Chiến lược D: Phân tách bằng dấu gạch ngang có khoảng trắng (" - ", " – ", " — ") + mã ở cuối
+        const dashMatch = rest.match(/^(.+?)\s+[-–—]\s+([A-Za-z0-9_-]{5,24}(?:\s*[,;/]\s*[A-Za-z0-9_-]{5,24})*)\s*$/);
+        if (dashMatch && splitMultiCodes(dashMatch[2]).every(t => isStrictVoucherToken(t))) {
+          pushItems(lineDate, voucherNum || pendingVoucherNum, dashMatch[1].trim(), dashMatch[2].trim(), originalLine, lineIsUsed, lineUsedTime);
+          pendingVoucherNum = '';
+          continue;
+        }
+
+        // 10. Chiến lược E: Cách nhau bằng >= 2 khoảng trắng hoặc khoảng trắng + mã rõ ràng (>= 8 ký tự gồm cả chữ và số)
+        const spaceCodeMatch = rest.match(/^(.+?)\s{2,}([A-Za-z0-9_-]{6,24})\s*$/)
+          || rest.match(/^(.+?)\s+([A-Z0-9]{8,20})\s*$/);
+        if (spaceCodeMatch && isStrictVoucherToken(spaceCodeMatch[2])) {
+          pushItems(lineDate, voucherNum || pendingVoucherNum, spaceCodeMatch[1].trim(), spaceCodeMatch[2].trim(), originalLine, lineIsUsed, lineUsedTime);
+          pendingVoucherNum = '';
+          continue;
+        }
+
+        skippedLines++;
+      }
+
+      return { items, skippedLines, totalInputLines: rawLines.length };
+    }
+
+    /**
      * DÁN DỮ LIỆU THÔ VÀ LƯU LÊN FIREBASE CLOUD FIRESTORE (SHEET PMH)
      */
     function savePmhDataToFirebase(rawData, mode) {
@@ -4500,123 +5007,72 @@ CMA_HOA_7721_TC
         return Promise.reject(new Error('Dữ liệu trống hoặc không hợp lệ'));
       }
 
-      const lines = rawData.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const formattedLines = [];
-
-      for (let i = 0; i < lines.length; i++) {
-        let line = lines[i];
-        if (!line || /^[━\-=─_~*#]{3,}$/.test(line)) continue;
-
-        if (line.indexOf('\t') !== -1) {
-          const parts = line.split('\t').map(p => p.trim()).filter(Boolean);
-          if (parts.length >= 3) {
-            let d = parts[0];
-            if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d)) d = 'Ngày ' + d;
-            line = d + ' : ' + parts[1] + ' : ' + parts[2];
-          } else if (parts.length === 2) {
-            line = parts[0] + ' : ' + parts[1];
-          }
-        }
-
-        if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(line)) {
-          line = 'Ngày ' + line;
-        }
-
-        formattedLines.push(line);
-      }
-
-      if (formattedLines.length === 0) {
-        return Promise.reject(new Error('Không có dòng dữ liệu hợp lệ để lưu'));
-      }
-
       const defDate = getDefaultSystemDate();
-      const parsedNewItems = [];
-      const datesSet = {};
-      const productsSet = {};
+      const parsed = parsePmh1RawText(rawData);
+      const parsedNewItems = parsed.items;
 
-      formattedLines.forEach((l, idx) => {
-        let dateStr = '';
-        let rest = l;
-        // Kiểm tra xem dòng có ngày ở đầu hay không (vd: "Ngày 27/09/2026 : ..." hoặc "27/09/2026 : ...")
-        const dateMatch = l.match(/^(?:Ngày\s+)?(\d{1,2}\/\d{1,2}\/\d{4})\s*[:\-]\s*(.*)$/i);
-        if (dateMatch) {
-          dateStr = dateMatch[1].trim();
-          rest = dateMatch[2].trim();
-        } else {
-          // Linh hoạt: Nếu dòng không có ngày thì lấy ngày mặc định hệ thống
-          dateStr = defDate;
-        }
-
-        let voucherNum = '';
-        let product = '';
-        let code = '';
-
-        const prodCodeMatch = rest.match(/^(?:Mã\s*Phiếu\s*mua\s*hàng\s*(\d+)\s*-\s*dùng\s*cho\s*)?([^:]+?)\s*:\s*([A-Za-z0-9]+)\s*$/i);
-        if (prodCodeMatch) {
-          voucherNum = prodCodeMatch[1] ? prodCodeMatch[1].trim() : '';
-          product = prodCodeMatch[2].trim();
-          code = prodCodeMatch[3].trim();
-        } else {
-          const lastColon = rest.lastIndexOf(':');
-          if (lastColon !== -1) {
-            product = rest.substring(0, lastColon).replace(/^(?:Mã\s*Phiếu\s*mua\s*hàng\s*\d+\s*-\s*dùng\s*cho\s*)/i, '').trim();
-            code = rest.substring(lastColon + 1).trim();
-          }
-        }
-
-        if (product && code) {
-          datesSet[dateStr] = true;
-          productsSet[product] = true;
-
-          parsedNewItems.push({
-            rowIndex: idx + 2,
-            date: dateStr,
-            voucherNum: voucherNum ? ('Mã ' + voucherNum) : '',
-            product: product,
-            code: code,
-            rawText: l,
-            isUsed: false,
-            usedTime: ''
-          });
-        }
-      });
+      if (parsedNewItems.length === 0) {
+        return Promise.reject(new Error('Không nhận diện được phiếu mua hàng hợp lệ nào từ dữ liệu vừa dán'));
+      }
 
       const buildFinal = (baseItems) => {
-        let finalItems = [];
-        if (mode === 'overwrite') {
-          finalItems = parsedNewItems.map(it => Object.assign({}, it));
-        } else {
-          const existingMap = new Map();
-          (baseItems || []).forEach(it => existingMap.set(normCode(it.code), it));
-          parsedNewItems.forEach(it => {
-            const key = normCode(it.code);
-            if (!existingMap.has(key)) existingMap.set(key, Object.assign({}, it));
+        const existingMap = new Map();
+        if (mode !== 'overwrite') {
+          (baseItems || []).forEach(it => {
+            const normalizedItem = Object.assign({}, it, { date: normalizeDateStr(it.date) || defDate });
+            existingMap.set(getSheet1DedupKey(normalizedItem), normalizedItem);
           });
-          finalItems = Array.from(existingMap.values());
         }
-        finalItems.forEach((it, idx) => {
-          it.rowIndex = idx + 2;
-          if (!it.date || !String(it.date).trim()) {
-            it.date = defDate;
+
+        let addedCount = 0;
+        let duplicateCount = 0;
+        parsedNewItems.forEach(it => {
+          const key = getSheet1DedupKey(it);
+          if (!existingMap.has(key)) {
+            existingMap.set(key, Object.assign({}, it));
+            addedCount++;
+          } else {
+            duplicateCount++;
           }
         });
+
+        const finalItems = Array.from(existingMap.values());
+        finalItems.forEach((it, idx) => {
+          it.rowIndex = idx + 2;
+          it.date = normalizeDateStr(it.date) || defDate;
+        });
+
         let finalDates = sortDateStrings(Array.from(new Set(finalItems.map(i => i.date))));
         if (!finalDates.length && finalItems.length) {
           finalDates = [defDate];
         }
         const finalProducts = Array.from(new Set(finalItems.map(i => i.product))).sort();
-        return { finalItems, finalDates, finalProducts };
+        return {
+          finalItems,
+          finalDates,
+          finalProducts,
+          parsedCount: parsedNewItems.length,
+          addedCount,
+          duplicateCount,
+          skippedLines: parsed.skippedLines
+        };
       };
 
       const applyLocal = (r) => {
-        state.items = r.finalItems;
-        state.dates = r.finalDates;
-        state.products = r.finalProducts;
+        // Chuyển sang "Tất cả các ngày" sau khi dán để hiển thị ĐẦY ĐỦ toàn bộ phiếu mới & cũ
+        state.selectedDate = 'ALL';
+        onDataLoaded({
+          success: true,
+          sheetName: '1841 - PHIẾU MUA HÀNG EVENT',
+          dates: r.finalDates,
+          products: r.finalProducts,
+          items: r.finalItems
+        });
+        return r;
       };
 
       if (!firebaseDb) {
-        applyLocal(buildFinal(state.items));
-        return Promise.resolve();
+        return Promise.resolve(applyLocal(buildFinal(state.items)));
       }
 
       // Gộp với bản MỚI NHẤT trên server trong transaction (không làm mất phiếu máy khác vừa đánh dấu)
@@ -4647,78 +5103,112 @@ CMA_HOA_7721_TC
       const targetUsers = ['43751', '7721'];
       const parsedNewItems = [];
 
+      let activeUser = null;
+      let activeUserRaw = '';
+
+      const pushPmh2Line = (userId, userRaw, pmhLine, lineIdx) => {
+        const details = parsePmh2VoucherLineDetails(pmhLine);
+        if (!details.isError && !details.pmhCode) return;
+        parsedNewItems.push(normalizePmh2Item({
+          id: 'pmh2_' + userId + '_' + (normCode(details.pmhCode) || (Date.now() + '_' + lineIdx)),
+          sheetRowIndex: lineIdx + 2,
+          userId: userId,
+          userRaw: userRaw,
+          rawText: pmhLine,
+          pmhType: details.pmhType,
+          pmhCode: details.pmhCode || 'N/A',
+          isICT: details.isICT,
+          isError: details.isError,
+          statusText: details.statusText,
+          isUsed: false,
+          usedTime: ''
+        }, parsedNewItems.length));
+      };
+
       for (let i = 0; i < rawLines.length; i++) {
         const currentLine = rawLines[i];
+        if (isPmh2SeparatorLine(currentLine)) {
+          activeUser = null;
+          activeUserRaw = '';
+          continue;
+        }
+
         const matchedUser = targetUsers.find(u => currentLine.includes(u));
+        const isVoucher = isPmh2VoucherOrStatusLine(currentLine);
+
         if (matchedUser) {
-          let pmhLine = '';
-          for (let j = 1; j <= 2 && (i + j) < rawLines.length; j++) {
-            const next = rawLines[i + j];
-            if (next.includes('PMH') || next.includes('➜') || next.includes('❌')) {
-              pmhLine = next;
-              break;
-            }
+          activeUser = matchedUser;
+          if (isVoucher) {
+            const mUserPart = currentLine.split(/➜|\bPMH\b|❌/i)[0].trim().replace(/[:\-–—|]+$/, '').trim();
+            activeUserRaw = mUserPart || (matchedUser === '43751' ? '43751 (Linh)' : '7721 (Hoa)');
+            pushPmh2Line(matchedUser, activeUserRaw, currentLine, i);
+          } else {
+            activeUserRaw = currentLine;
           }
-
-          const isError = pmhLine.includes('❌') || 
-                          pmhLine.toLowerCase().includes('lỗi') || 
-                          pmhLine.toLowerCase().includes('khong co');
-
-          let pmhType = 'PMH';
-          const mType = pmhLine.match(/(PMH\s*[A-Za-z0-9_-]+)/i);
-          if (mType) {
-            pmhType = mType[1].toUpperCase();
-          }
-
-          let pmhCode = '';
-          if (!isError) {
-            const mCode = pmhLine.match(/[:\-\s]([A-Za-z0-9]{8,12})(?:\s|$)/);
-            if (mCode) {
-              pmhCode = mCode[1].toUpperCase();
-            } else {
-              const mAny = pmhLine.match(/([A-Z0-9]{10})/);
-              if (mAny) pmhCode = mAny[1];
-            }
-          }
-
-          parsedNewItems.push({
-            sheetRowIndex: i + 2,
-            userId: matchedUser,
-            rawText: pmhLine || currentLine,
-            pmhType: pmhType,
-            pmhCode: pmhCode,
-            isError: isError,
-            isUsed: false,
-            usedTime: ''
-          });
+        } else if (isVoucher && activeUser) {
+          // Hỗ trợ NHIỀU dòng PMH liên tiếp thuộc cùng 1 user (không break sau dòng đầu)
+          pushPmh2Line(activeUser, activeUserRaw, currentLine, i);
+        } else if (!isPmh2TimestampOnlyLine(currentLine)) {
+          activeUser = null;
+          activeUserRaw = '';
         }
       }
 
-      const keyOf = (it) => it.pmhCode ? normCode(it.pmhCode) : ('row_' + it.sheetRowIndex);
+      if (parsedNewItems.length === 0) {
+        return Promise.reject(new Error('Không tìm thấy phiếu mua hàng hợp lệ nào thuộc User 43751 hoặc 7721'));
+      }
+
+      const keyOf = (it, fallbackIdx) => {
+        if (!it.isError && it.pmhCode && it.pmhCode !== 'N/A') {
+          return 'code:' + normCode(it.pmhCode);
+        }
+        return 'err:' + (it.userId || '') + '|' + boDauTiengViet(it.rawText || '') + '|' + fallbackIdx;
+      };
+
       const buildFinal = (baseItems) => {
-        if (mode === 'overwrite') return parsedNewItems.map(it => Object.assign({}, it));
         const existingMap = new Map();
-        (baseItems || []).forEach(it => existingMap.set(keyOf(it), it));
-        parsedNewItems.forEach(it => {
-          if (!existingMap.has(keyOf(it))) existingMap.set(keyOf(it), Object.assign({}, it));
+        if (mode !== 'overwrite') {
+          (baseItems || []).forEach((rawIt, idx) => {
+            const it = normalizePmh2Item(rawIt, idx);
+            existingMap.set(keyOf(it, idx), it);
+          });
+        }
+        let addedCount = 0;
+        let duplicateCount = 0;
+        parsedNewItems.forEach((it, idx) => {
+          const k = keyOf(it, 'new_' + idx);
+          if (!existingMap.has(k)) {
+            existingMap.set(k, Object.assign({}, it));
+            addedCount++;
+          } else {
+            duplicateCount++;
+          }
         });
-        return Array.from(existingMap.values());
+        const finalItems = Array.from(existingMap.values()).map((it, idx) => normalizePmh2Item(it, idx));
+        return {
+          finalItems,
+          parsedCount: parsedNewItems.length,
+          addedCount,
+          duplicateCount
+        };
       };
 
       if (!firebaseDb) {
-        state.pmh2Items = buildFinal(state.pmh2Items);
+        const r = buildFinal(state.pmh2Items);
+        state.pmh2Items = r.finalItems;
         renderPmh2List();
-        return Promise.resolve();
+        return Promise.resolve(r);
       }
 
       const ref = pmh2DocRef();
       return firebaseDb.runTransaction(tx => tx.get(ref).then(doc => {
-        const finalItems = buildFinal(doc.exists ? parseDocItems(doc.data()) : []);
-        tx.set(ref, { itemsJson: JSON.stringify(finalItems), updatedAt: Date.now() }, { merge: true });
-        return finalItems;
-      })).then(finalItems => {
-        state.pmh2Items = finalItems;
+        const r = buildFinal(doc.exists ? parseDocItems(doc.data()) : []);
+        tx.set(ref, { itemsJson: JSON.stringify(r.finalItems), updatedAt: Date.now() }, { merge: true });
+        return r;
+      })).then(r => {
+        state.pmh2Items = r.finalItems;
         renderPmh2List();
+        return r;
       });
     }
 
@@ -5106,29 +5596,24 @@ CMA_HOA_7721_TC
         const lines = rawData.split(/\r?\n/).map(l => l.trimEnd());
         const resultLines = [];
 
-        function isVoucherOrStatus(l) {
-          return l.includes('PMH') || 
-                 l.includes('➜') || 
-                 l.includes('❌') || 
-                 /hết lượt|không tồn tại|thất bại|không hợp lệ/i.test(l);
-        }
-
-        function isSeparator(l) {
-          return /^[━\-=─_~*#]{3,}$/.test(l);
-        }
-
         for (let i = 0; i < lines.length; i++) {
           const trimmed = lines[i].trim();
           if (!trimmed) continue;
 
-          const isVoucher = isVoucherOrStatus(trimmed);
-          const isSep = isSeparator(trimmed);
+          const isVoucher = isPmh2VoucherOrStatusLine(trimmed);
+          const isSep = isPmh2SeparatorLine(trimmed);
 
           // Kiểm tra dòng định danh User mục tiêu (43751 hoặc 7721)
           const matchedUser = targetUsers.find(u => trimmed.includes(u));
 
+          // Hỗ trợ cả trường hợp User + PMH nằm trên cùng 1 dòng (vd: CMA_LINH_43751_TC ➜ PMH MM200 : CODE)
+          if (matchedUser && isVoucher && !isSep) {
+            resultLines.push(trimmed);
+            continue;
+          }
+
           if (matchedUser && !isVoucher && !isSep) {
-            resultLines.push(lines[i].trim());
+            resultLines.push(trimmed);
 
             let j = i + 1;
             while (j < lines.length) {
@@ -5138,20 +5623,21 @@ CMA_HOA_7721_TC
                 continue;
               }
 
-              const nextIsVoucher = isVoucherOrStatus(nextTrimmed);
-              const nextIsSep = isSeparator(nextTrimmed);
+              const nextIsVoucher = isPmh2VoucherOrStatusLine(nextTrimmed);
+              const nextIsSep = isPmh2SeparatorLine(nextTrimmed);
+              const nextIsTime = isPmh2TimestampOnlyLine(nextTrimmed);
               const nextIsTargetUser = targetUsers.some(u => nextTrimmed.includes(u)) && !nextIsVoucher && !nextIsSep;
 
-              // Nếu gặp User khác hoặc User mục tiêu tiếp theo -> dừng khối hiện tại
-              if (nextIsTargetUser || (!nextIsVoucher && !nextIsSep)) {
+              // Nếu gặp User khác hoặc User mục tiêu tiếp theo -> dừng khối hiện tại (nhưng không dừng vì dòng giờ/ngày)
+              if (nextIsTargetUser || (!nextIsVoucher && !nextIsSep && !nextIsTime)) {
                 break;
               }
 
               if (nextIsVoucher) {
-                resultLines.push(lines[j].trim());
+                resultLines.push(nextTrimmed);
                 j++;
               } else if (nextIsSep) {
-                resultLines.push(lines[j].trim());
+                resultLines.push(nextTrimmed);
                 j++;
                 break;
               } else {
@@ -5225,7 +5711,7 @@ CMA_HOA_7721_TC
         }
 
         savePmh2DataToFirebase(filteredText, saveMode)
-          .then(() => {
+          .then((result) => {
             isSavingPmh2 = false;
             if (btnSaveToSheet) btnSaveToSheet.disabled = false;
             if (saveBtnText) saveBtnText.textContent = 'Lưu Dữ Liệu Phiếu Mua Hàng PMH2';
@@ -5235,13 +5721,20 @@ CMA_HOA_7721_TC
               broadcastPmh2Reload();
             }
 
+            const totalNow = result && result.finalItems ? result.finalItems.length : state.pmh2Items.length;
+            const addedCount = result && typeof result.addedCount === 'number' ? result.addedCount : filteredLinesCount;
+            const dupCount = result && result.duplicateCount ? result.duplicateCount : 0;
+            const summaryText = dupCount > 0
+              ? `✅ Đã lưu ${addedCount} phiếu PMH2 mới (bỏ qua ${dupCount} mã trùng) • Tổng: ${totalNow} phiếu!`
+              : `✅ Đã lưu thành công ${addedCount} phiếu PMH2 (User 43751 & 7721) • Tổng: ${totalNow} phiếu!`;
+
             if (isAuto) {
-              showToast(`✅ Đã lọc & lưu thành công ${filteredLinesCount} dòng (User 43751 & 7721) lên Firebase!`, false, true);
+              showToast(summaryText, false, true);
             } else {
               if (drawerStatusMsg) {
                 drawerStatusMsg.className = 'drawer-status-msg success';
                 drawerStatusMsg.style.display = 'block';
-                drawerStatusMsg.textContent = `✅ Đã lọc & lưu thành công ${filteredLinesCount} dòng lên Firebase! Tự động đóng khung...`;
+                drawerStatusMsg.textContent = summaryText + ' Tự động đóng khung...';
               }
               if (txtPaste) txtPaste.value = '';
               setTimeout(() => {
@@ -5263,24 +5756,27 @@ CMA_HOA_7721_TC
       }
 
       // LẮNG NGHE SỰ KIỆN DÁN (PASTE) VÀO Ô DỮ LIỆU
+      let pmh2PasteHandled = false;
       if (txtPaste) {
         txtPaste.addEventListener('paste', (e) => {
+          pmh2PasteHandled = true;
           let pastedData = '';
           if (e.clipboardData && e.clipboardData.getData) {
             pastedData = e.clipboardData.getData('text/plain') || e.clipboardData.getData('text');
           }
           setTimeout(() => {
             const textToSave = (pastedData && pastedData.trim()) ? pastedData.trim() : (txtPaste.value ? txtPaste.value.trim() : '');
+            pmh2PasteHandled = false;
             if (textToSave) {
               executeSavePmh2(textToSave, true);
             }
           }, 60);
         });
 
-        // Bổ sung hỗ trợ dán trên thiết bị di động
+        // Bổ sung hỗ trợ dán trên thiết bị di động (chỉ tự động lưu khi là thao tác dán)
         txtPaste.addEventListener('input', (e) => {
-          if (isSavingPmh2) return;
-          if (e.inputType === 'insertFromPaste' || (txtPaste.value && txtPaste.value.length > 20 && (txtPaste.value.includes('\n') || txtPaste.value.includes('CMA_') || txtPaste.value.includes('PMH')))) {
+          if (isSavingPmh2 || pmh2PasteHandled) return;
+          if (e.inputType === 'insertFromPaste') {
             const textToSave = txtPaste.value.trim();
             if (textToSave) {
               setTimeout(() => {
@@ -5459,7 +5955,7 @@ CMA_HOA_7721_TC
         }
 
         savePmhDataToFirebase(text, saveMode)
-          .then(() => {
+          .then((result) => {
             isSavingPmh1 = false;
             if (btnSaveToSheet) btnSaveToSheet.disabled = false;
             if (saveBtnText) saveBtnText.textContent = 'Lưu Dữ Liệu Phiếu Mua Hàng';
@@ -5469,13 +5965,20 @@ CMA_HOA_7721_TC
               broadcastPmh1Reload();
             }
 
+            const totalNow = result && result.finalItems ? result.finalItems.length : state.items.length;
+            const addedCount = result && typeof result.addedCount === 'number' ? result.addedCount : linesCount;
+            const dupCount = result && result.duplicateCount ? result.duplicateCount : 0;
+            const summaryText = dupCount > 0
+              ? `✅ Đã lưu ${addedCount} phiếu mới (bỏ qua ${dupCount} mã trùng) • Tổng: ${totalNow} phiếu!`
+              : `✅ Đã lưu thành công ${addedCount} phiếu lên Firebase • Tổng: ${totalNow} phiếu!`;
+
             if (isAuto) {
-              showToast(`✅ Đã lưu thành công ${linesCount} dòng lên Firebase!`, false, true);
+              showToast(summaryText, false, true);
             } else {
               if (drawerStatusMsg) {
                 drawerStatusMsg.className = 'drawer-status-msg success';
                 drawerStatusMsg.style.display = 'block';
-                drawerStatusMsg.textContent = `✅ Đã lưu thành công ${linesCount} dòng lên Firebase! Tự động đóng khung...`;
+                drawerStatusMsg.textContent = summaryText + ' Tự động đóng khung...';
               }
               if (txtPaste) txtPaste.value = '';
               setTimeout(() => {
@@ -5504,24 +6007,27 @@ CMA_HOA_7721_TC
       }
 
       // LẮNG NGHE SỰ KIỆN DÁN (PASTE) VÀO Ô DỮ LIỆU
+      let pmh1PasteHandled = false;
       if (txtPaste) {
         txtPaste.addEventListener('paste', (e) => {
+          pmh1PasteHandled = true;
           let pastedData = '';
           if (e.clipboardData && e.clipboardData.getData) {
             pastedData = e.clipboardData.getData('text/plain') || e.clipboardData.getData('text');
           }
           setTimeout(() => {
             const textToSave = (pastedData && pastedData.trim()) ? pastedData.trim() : (txtPaste.value ? txtPaste.value.trim() : '');
+            pmh1PasteHandled = false;
             if (textToSave) {
               executeSavePmh1(textToSave, true);
             }
           }, 60);
         });
 
-        // Bổ sung hỗ trợ dán trên thiết bị di động
+        // Bổ sung hỗ trợ dán trên thiết bị di động (chỉ tự động lưu khi là thao tác dán)
         txtPaste.addEventListener('input', (e) => {
-          if (isSavingPmh1) return;
-          if (e.inputType === 'insertFromPaste' || (txtPaste.value && txtPaste.value.length > 20 && (txtPaste.value.includes('\n') || txtPaste.value.includes('Ngày') || txtPaste.value.includes(':')))) {
+          if (isSavingPmh1 || pmh1PasteHandled) return;
+          if (e.inputType === 'insertFromPaste') {
             const textToSave = txtPaste.value.trim();
             if (textToSave) {
               executeSavePmh1(textToSave, true);
@@ -5642,91 +6148,79 @@ CMA_HOA_7721_TC
       const localStatusMap = getLocalStatusMap();
       const defDate = getDefaultSystemDate();
 
+      let currentDateCtx = defDate;
+      let currentProdCtx = '';
+
       for (let r = 0; r < rows.length; r++) {
         const row = rows[r];
         if (!row || !row.c || !row.c[0]) continue;
         const rawText = String(row.c[0].v || "").trim();
-        if (!rawText || /^[━\-=─_~*#]{3,}$/.test(rawText)) continue;
+        if (!rawText || /^[━\-=─_~*#•·.]{3,}$/.test(rawText) || isTableHeaderLine(rawText)) continue;
 
-        let dateStr = "";
-        let rest = rawText;
-        // Kiểm tra xem dòng có ngày ở đầu hay không (vd: "Ngày 27/09/2026 : ..." hoặc "27/09/2026 : ...")
-        const dateMatch = rawText.match(/^(?:Ngày\s+)?(\d{1,2}\/\d{1,2}\/\d{4})\s*[:\-]\s*(.*)$/i);
-        if (dateMatch) {
-          dateStr = dateMatch[1].trim();
-          rest = dateMatch[2].trim();
-        } else {
-          // Linh hoạt: Nếu dòng không có ngày thì lấy ngày mặc định hệ thống
-          dateStr = defDate;
+        const parsedRow = parsePmh1RawText((currentDateCtx !== defDate ? ('Ngày ' + currentDateCtx + '\n') : '') + (currentProdCtx ? (currentProdCtx + ':\n') : '') + rawText);
+        // Cập nhật ngữ cảnh ngày/sản phẩm nếu dòng hiện tại chỉ là tiêu đề
+        const dateHdr = rawText.match(/^(?:[-–—*•]+\s*)?(?:Ngày\s+)?(\d{1,2}[\/\-\.]\d{1,2}(?:[\/\-\.]\d{4})?)\s*[:\-–—*•]*$/i);
+        if (dateHdr) {
+          const nd = normalizeDateStr(dateHdr[1]);
+          if (nd) { currentDateCtx = nd; currentProdCtx = ''; continue; }
         }
-
-        let voucherNum = "";
-        let product = "";
-        let code = "";
-
-        const prodCodeMatch = rest.match(/^(?:Mã\s*Phiếu\s*mua\s*hàng\s*(\d+)\s*-\s*dùng\s*cho\s*)?([^:]+?)\s*:\s*([A-Za-z0-9]+)\s*$/i);
-        if (prodCodeMatch) {
-          voucherNum = prodCodeMatch[1] ? prodCodeMatch[1].trim() : "";
-          product = prodCodeMatch[2].trim();
-          code = prodCodeMatch[3].trim();
-        } else {
-          const lastColon = rest.lastIndexOf(':');
-          if (lastColon !== -1) {
-            product = rest.substring(0, lastColon).replace(/^(?:Mã\s*Phiếu\s*mua\s*hàng\s*\d+\s*-\s*dùng\s*cho\s*)/i, '').trim();
-            code = rest.substring(lastColon + 1).trim();
-          }
+        if (/:\s*$/.test(rawText)) {
+          const ext = extractVoucherNumAndRest(rawText);
+          currentProdCtx = ext.rest.replace(/:+\s*$/, '').trim();
+          continue;
         }
-
-        if (!product || !code) continue;
+        if (!parsedRow.items.length) continue;
 
         const colBVal = row.c[1] ? row.c[1].v : false;
-        let isUsed = (colBVal === true || String(colBVal).toUpperCase() === "TRUE" || String(colBVal).toLowerCase() === "đã sử dụng" || String(colBVal).toLowerCase() === "x");
+        let baseIsUsed = (colBVal === true || String(colBVal).toUpperCase() === "TRUE" || String(colBVal).toLowerCase() === "đã sử dụng" || String(colBVal).toLowerCase() === "x");
 
-        let usedTime = "";
+        let baseUsedTime = "";
         if (row.c[2]) {
           if (row.c[2].f) {
-            usedTime = String(row.c[2].f);
+            baseUsedTime = String(row.c[2].f);
           } else if (typeof row.c[2].v === 'string' && row.c[2].v.startsWith('Date(')) {
             const m = row.c[2].v.match(/Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/);
             if (m) {
               const pad = n => (n < 10 ? '0' + n : n);
-              usedTime = `${pad(m[3])}/${pad(Number(m[2]) + 1)}/${m[1]} ${pad(m[4] || 0)}:${pad(m[5] || 0)}`;
+              baseUsedTime = `${pad(m[3])}/${pad(Number(m[2]) + 1)}/${m[1]} ${pad(m[4] || 0)}:${pad(m[5] || 0)}`;
             }
           } else if (row.c[2].v) {
-            usedTime = String(row.c[2].v);
+            baseUsedTime = String(row.c[2].v);
           }
         }
 
-        // QUY TẮC ĐỒNG BỘ CHỐNG GHI ĐÈ NGƯỢC (RECONCILIATION):
-        // Nếu có thao tác người dùng (đã dùng HOẶC hoàn lại) gần đây (< 15 phút),
-        // luôn ưu tiên trạng thái mới nhất của người dùng thay vì cache cũ của Google Sheets GViz
-        const cleanCode = String(code || '').trim().toUpperCase();
-        const savedStatus = localStatusMap[cleanCode] || localStatusMap[code];
-        if (savedStatus && savedStatus.updatedAt) {
-          const ageMs = Date.now() - savedStatus.updatedAt;
-          if (ageMs < 15 * 60 * 1000) {
-            isUsed = !!savedStatus.used;
-            if (isUsed && savedStatus.time) {
-              usedTime = savedStatus.time;
-            } else if (!isUsed) {
-              usedTime = "";
+        parsedRow.items.forEach(pItem => {
+          let isUsed = baseIsUsed || pItem.isUsed;
+          let usedTime = baseUsedTime || pItem.usedTime;
+
+          // QUY TẮC ĐỒNG BỘ CHỐNG GHI ĐÈ NGƯỢC (RECONCILIATION):
+          const cleanCode = String(pItem.code || '').trim().toUpperCase();
+          const savedStatus = localStatusMap[cleanCode] || localStatusMap[pItem.code];
+          if (savedStatus && savedStatus.updatedAt) {
+            const ageMs = Date.now() - savedStatus.updatedAt;
+            if (ageMs < 15 * 60 * 1000) {
+              isUsed = !!savedStatus.used;
+              if (isUsed && savedStatus.time) {
+                usedTime = savedStatus.time;
+              } else if (!isUsed) {
+                usedTime = "";
+              }
             }
           }
-        }
 
-        datesSet[dateStr] = true;
-        productsSet[product] = true;
+          datesSet[pItem.date] = true;
+          productsSet[pItem.product] = true;
 
-        // rowIndex trong Google Sheet là 1-indexed. Dòng 1 là tiêu đề, nên rows[0] là dòng 2
-        items.push({
-          rowIndex: r + 2,
-          date: dateStr,
-          voucherNum: voucherNum ? ("Mã " + voucherNum) : "",
-          product: product,
-          code: code,
-          isUsed: isUsed,
-          usedTime: usedTime,
-          rawText: rawText
+          items.push({
+            rowIndex: r + 2,
+            date: pItem.date,
+            voucherNum: pItem.voucherNum,
+            product: pItem.product,
+            code: pItem.code,
+            isUsed: isUsed,
+            usedTime: usedTime,
+            rawText: rawText
+          });
         });
       }
 
@@ -5757,38 +6251,38 @@ CMA_HOA_7721_TC
         return;
       }
 
-      // Tự động lọc mã trùng cho Bảng 1: CHỈ LỌC KHI TRÙNG MÃ PHIẾU (code), không lọc theo tên phiếu
+      // Tự động lọc mã trùng cho Bảng 1: CHỈ LỌC KHI TRÙNG MÃ PHIẾU (không gộp nhầm dòng ghi chú khác sản phẩm)
+      const defDate = getDefaultSystemDate();
       const seenCodeSheet1 = new Map();
       const uniqueSheet1Items = [];
-      (res.items || []).forEach(item => {
-        if (item.code) {
-          const norm = String(item.code).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-          if (seenCodeSheet1.has(norm)) {
-            const ex = seenCodeSheet1.get(norm);
-            if (item.isUsed && !ex.isUsed) {
-              ex.isUsed = true;
-              ex.usedTime = item.usedTime;
-            }
-            return; // Bỏ qua vì TRÙNG MÃ PHIẾU
+      (res.items || []).forEach(rawItem => {
+        if (!rawItem) return;
+        const item = Object.assign({}, rawItem, {
+          date: normalizeDateStr(rawItem.date) || defDate
+        });
+        const dedupKey = getSheet1DedupKey(item);
+        if (seenCodeSheet1.has(dedupKey)) {
+          const ex = seenCodeSheet1.get(dedupKey);
+          if (item.isUsed && !ex.isUsed) {
+            ex.isUsed = true;
+            ex.usedTime = item.usedTime;
           }
-          seenCodeSheet1.set(norm, item);
+          return; // Bỏ qua vì TRÙNG MÃ PHIẾU
         }
+        seenCodeSheet1.set(dedupKey, item);
         uniqueSheet1Items.push(item);
       });
 
-      // Tự động gán ngày mặc định hệ thống cho item nếu không có ngày
-      const defDate = getDefaultSystemDate();
-      (res.items || []).forEach(item => {
-        if (!item.date || !String(item.date).trim()) {
-          item.date = defDate;
-        }
+      // Luôn hợp nhất tất cả ngày từ res.dates và toàn bộ items để không bao giờ bị sót ngày
+      const allDateSet = new Set();
+      (res.dates || []).forEach(d => {
+        const nd = normalizeDateStr(d);
+        if (nd) allDateSet.add(nd);
       });
-
-      // Đảm bảo danh sách dates luôn có ít nhất ngày mặc định hoặc ngày từ items
-      let loadedDates = res.dates || [];
-      if (!loadedDates.length && (res.items || []).length > 0) {
-        loadedDates = sortDateStrings(Array.from(new Set(res.items.map(i => i.date))));
-      }
+      uniqueSheet1Items.forEach(item => {
+        if (item.date) allDateSet.add(item.date);
+      });
+      let loadedDates = sortDateStrings(Array.from(allDateSet));
       if (!loadedDates.length) {
         loadedDates = [defDate];
       }
@@ -5797,15 +6291,15 @@ CMA_HOA_7721_TC
       if (!state.sheet1RevealedCodes) state.sheet1RevealedCodes = {};
       state.items = uniqueSheet1Items;
       state.dates = loadedDates;
-      state.products = res.products || [];
+      state.products = res.products && res.products.length
+        ? res.products
+        : Array.from(new Set(uniqueSheet1Items.map(i => i.product))).sort();
 
       els.sheetInfo.textContent = 'Trang tính: ' + (CONFIG.branchName || res.sheetName || 'PMH');
       els.totalCouponsBadge.textContent = state.items.length + ' phiếu • ' + (CONFIG.branchName || 'Siêu thị 1841');
 
       if (!isFromCache) {
-        try {
-          localStorage.setItem('pmh_cached_payload', JSON.stringify(res));
-        } catch (e) {}
+        updateCachedPayload();
       }
 
       populateDates();
@@ -5850,16 +6344,11 @@ CMA_HOA_7721_TC
         els.dateSelect.appendChild(opt);
       });
 
-      const todayStr = defDate;
-
       if (!state.selectedDate) {
-        if (state.dates.includes(todayStr)) {
-          state.selectedDate = todayStr;
-        } else {
-          state.selectedDate = state.dates[0] || 'ALL';
-        }
+        // Mặc định hiển thị TẤT CẢ các ngày để luôn hiển thị đầy đủ toàn bộ PMH theo data đã nhập
+        state.selectedDate = 'ALL';
       } else if (state.selectedDate !== 'ALL' && !state.dates.includes(state.selectedDate)) {
-        state.selectedDate = state.dates.includes(todayStr) ? todayStr : (state.dates[0] || 'ALL');
+        state.selectedDate = 'ALL';
       }
 
       els.dateSelect.value = state.selectedDate;
@@ -5941,7 +6430,14 @@ CMA_HOA_7721_TC
         titleHtml = titleHtml.replace(regex, '<mark>$1</mark>');
       }
 
-      const tagHtml = item.voucherNum ? '<span class="voucher-tag">' + escapeHtml(item.voucherNum) + '</span>' : '';
+      const tagParts = [];
+      if (state.selectedDate === 'ALL' && state.dates && state.dates.length > 1 && item.date) {
+        tagParts.push('<span class="voucher-tag" style="background:#f1f5f9;color:#64748b;border-color:#e2e8f0;">' + escapeHtml(item.date) + '</span>');
+      }
+      if (item.voucherNum) {
+        tagParts.push('<span class="voucher-tag">' + escapeHtml(item.voucherNum) + '</span>');
+      }
+      const tagHtml = tagParts.length ? '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' + tagParts.join('') + '</div>' : '';
 
       let statusHtml = '';
       if (item.isUsed) {
@@ -5953,23 +6449,23 @@ CMA_HOA_7721_TC
       let actionButtonsHtml = '';
       if (!item.isUsed) {
         actionButtonsHtml = `
-          <button class="btn-copy" onclick="handleCopyAndMark(${item.rowIndex}, '${item.code}')">
+          <button type="button" class="btn-copy">
             <span>📋</span> <span>Sao chép</span>
           </button>
         `;
       } else {
         actionButtonsHtml = `
-          <button class="btn-copy-again" onclick="handleCopyAgain('${item.code}')" title="Sao chép lại mã">
+          <button type="button" class="btn-copy-again" title="Sao chép lại mã">
             <span>📋</span>
           </button>
-          <button class="btn-undo" onclick="handleUndo(${item.rowIndex}, '${item.code}')" title="Bỏ đánh dấu">
+          <button type="button" class="btn-undo" title="Bỏ đánh dấu">
             <span>↩️</span>
           </button>
         `;
       }
 
-      const normCode = String(item.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const isRevealed = !!(state.sheet1RevealedCodes && state.sheet1RevealedCodes[normCode]);
+      const normCodeKey = String(item.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || String(item.rowIndex);
+      const isRevealed = !!(state.sheet1RevealedCodes && state.sheet1RevealedCodes[normCodeKey]);
       const maskedCode = '*'.repeat(Math.max((item.code || '').length, 10));
       const displayCode = isRevealed ? item.code : maskedCode;
 
@@ -5982,7 +6478,7 @@ CMA_HOA_7721_TC
         <div class="code-action-row">
           <div class="code-box-group">
             <span class="voucher-code ${!isRevealed ? 'masked-stars' : ''}">${escapeHtml(displayCode)}</span>
-            <button type="button" class="btn-eye-toggle-sheet1" onclick="toggleRevealSheet1('${escapeHtml(item.code)}')" title="${isRevealed ? 'Ẩn mã (*)' : 'Xem mã thực (tự ẩn sau 4s)'}">
+            <button type="button" class="btn-eye-toggle-sheet1" title="${isRevealed ? 'Ẩn mã (*)' : 'Xem mã thực (tự ẩn sau 4s)'}">
               ${isRevealed ? '🙈' : '👁️'}
             </button>
             ${statusHtml}
@@ -5992,6 +6488,35 @@ CMA_HOA_7721_TC
           </div>
         </div>
       `;
+
+      const btnEye = card.querySelector('.btn-eye-toggle-sheet1');
+      if (btnEye) {
+        btnEye.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.toggleRevealSheet1(item.code);
+        });
+      }
+      const btnCopy = card.querySelector('.btn-copy');
+      if (btnCopy) {
+        btnCopy.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.handleCopyAndMark(item.rowIndex, item.code);
+        });
+      }
+      const btnCopyAgain = card.querySelector('.btn-copy-again');
+      if (btnCopyAgain) {
+        btnCopyAgain.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.handleCopyAgain(item.code);
+        });
+      }
+      const btnUndo = card.querySelector('.btn-undo');
+      if (btnUndo) {
+        btnUndo.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.handleUndo(item.rowIndex, item.code);
+        });
+      }
 
       return card;
     }
@@ -6433,6 +6958,7 @@ CMA_HOA_7721_TC
 
     function updateCachedPayload() {
       try {
+        const cacheKey = 'pmh_cached_payload_' + (CONFIG.sheetId ? CONFIG.sheetId.slice(-8) : 'default');
         const payload = {
           success: true,
           sheetName: "1841 - PHIẾU MUA HÀNG EVENT",
@@ -6440,7 +6966,9 @@ CMA_HOA_7721_TC
           products: state.products,
           items: state.items
         };
-        localStorage.setItem('pmh_cached_payload', JSON.stringify(payload));
+        const serialized = JSON.stringify(payload);
+        localStorage.setItem(cacheKey, serialized);
+        localStorage.setItem('pmh_cached_payload', serialized);
       } catch (e) {}
     }
 
@@ -6501,21 +7029,35 @@ CMA_HOA_7721_TC
     });
 
     els.btnPrevDate.addEventListener('click', () => {
-      const curIdx = state.dates.indexOf(state.selectedDate);
-      if (curIdx > 0) {
-        state.selectedDate = state.dates[curIdx - 1];
-        els.dateSelect.value = state.selectedDate;
-        renderVouchers();
+      if (!state.dates || state.dates.length === 0) return;
+      if (state.selectedDate === 'ALL') {
+        state.selectedDate = state.dates[state.dates.length - 1];
+      } else {
+        const curIdx = state.dates.indexOf(state.selectedDate);
+        if (curIdx > 0) {
+          state.selectedDate = state.dates[curIdx - 1];
+        } else {
+          state.selectedDate = 'ALL';
+        }
       }
+      els.dateSelect.value = state.selectedDate;
+      renderVouchers();
     });
 
     els.btnNextDate.addEventListener('click', () => {
-      const curIdx = state.dates.indexOf(state.selectedDate);
-      if (curIdx !== -1 && curIdx < state.dates.length - 1) {
-        state.selectedDate = state.dates[curIdx + 1];
-        els.dateSelect.value = state.selectedDate;
-        renderVouchers();
+      if (!state.dates || state.dates.length === 0) return;
+      if (state.selectedDate === 'ALL') {
+        state.selectedDate = state.dates[0];
+      } else {
+        const curIdx = state.dates.indexOf(state.selectedDate);
+        if (curIdx !== -1 && curIdx < state.dates.length - 1) {
+          state.selectedDate = state.dates[curIdx + 1];
+        } else {
+          state.selectedDate = 'ALL';
+        }
       }
+      els.dateSelect.value = state.selectedDate;
+      renderVouchers();
     });
 
     els.btnToday.addEventListener('click', () => {
@@ -6523,7 +7065,8 @@ CMA_HOA_7721_TC
       if (state.dates.includes(todayStr)) {
         state.selectedDate = todayStr;
       } else {
-        state.selectedDate = state.dates[0] || 'ALL';
+        state.selectedDate = 'ALL';
+        showToast('ℹ️ Không có phiếu riêng ngày hôm nay (' + todayStr + '), đang hiển thị tất cả các ngày.', false, true);
       }
       els.dateSelect.value = state.selectedDate;
       renderVouchers();
@@ -7018,15 +7561,7 @@ CMA_HOA_7721_TC
         if (cached) {
           const res = JSON.parse(cached);
           if (res && res.items && res.items.length > 0) {
-            state.items = res.items;
-            state.dates = res.dates || [];
-            state.products = res.products || [];
-            els.sheetInfo.textContent = 'Trang tính: ' + (CONFIG.branchName || res.sheetName || 'PMH');
-            els.totalCouponsBadge.textContent = state.items.length + ' phiếu • ' + (CONFIG.branchName || 'Siêu thị 1841');
-            populateDates();
-            renderVouchers();
-            els.loadingBox.style.display = 'none';
-            els.voucherList.style.display = 'flex';
+            onDataLoaded(Object.assign({ success: true }, res), true);
           }
         }
       } catch (e) {
