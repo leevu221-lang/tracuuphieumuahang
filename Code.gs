@@ -1209,20 +1209,20 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
     .parallel-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
       align-items: start;
     }
 
     @media (min-width: 880px) {
       .app-container.mode-parallel .parallel-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
     }
 
     .parallel-grid.single-col,
     .app-container.mode-parallel .parallel-grid.single-col {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: minmax(0, 1fr) !important;
       max-width: 650px;
       margin: 0 auto;
     }
@@ -1530,6 +1530,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 6px;
     }
@@ -1544,6 +1545,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
+      max-width: 100%;
+      word-break: break-word;
     }
 
     .pmh2-user-badge.user-7721 {
@@ -1558,6 +1561,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       border-radius: 6px;
       text-transform: uppercase;
       letter-spacing: 0.02em;
+      max-width: 100%;
     }
 
     .pmh2-type-tag.tag-ict {
@@ -1585,16 +1589,23 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       margin: 8px 0;
       transition: all 0.2s ease;
+    }
+
+    .pmh2-code-box > div:first-child {
+      flex: 1 1 190px !important;
+      min-width: 0 !important;
     }
 
     .pmh2-code-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      min-width: 0;
     }
 
     .pmh2-code-val {
@@ -1604,6 +1615,10 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       color: #0f172a;
       letter-spacing: 0.05em;
       transition: all 0.2s ease;
+      min-width: 0;
+      max-width: 100%;
+      word-break: break-all;
+      line-height: 1.3;
     }
 
     .pmh2-code-val.masked-stars,
@@ -1713,6 +1728,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
       font-size: 11px;
       color: #64748b;
       margin-top: 4px;
@@ -1723,6 +1740,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      max-width: 100%;
+      word-break: break-word;
     }
 
     .pmh2-status.status-ok {
@@ -1753,6 +1772,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
     .btn-toggle-drawer {
       flex: 1;
+      min-width: 0;
+      text-align: left;
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
@@ -1968,6 +1989,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
     .drawer-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
@@ -2073,6 +2095,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       border: 1px solid #e5e7eb;
       box-shadow: var(--shadow-card);
       overflow: hidden;
+      min-width: 0;
+      width: 100%;
       transition: var(--transition);
     }
 
@@ -2501,7 +2525,9 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       color: #1e293b;
       line-height: 1.35;
       flex: 1;
+      min-width: 0;
       word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .product-title mark {
@@ -2527,7 +2553,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 8px 10px;
       width: 100%;
     }
 
@@ -2536,7 +2563,18 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       align-items: center;
       gap: 6px;
       min-width: 0;
-      flex: 1;
+      max-width: 100%;
+      flex: 0 1 auto;
+    }
+
+    .card-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .voucher-code {
@@ -2551,7 +2589,11 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       border-radius: 8px;
       display: inline-block;
       user-select: all;
-      white-space: nowrap;
+      max-width: 100%;
+      min-width: 0;
+      white-space: normal;
+      word-break: break-all;
+      line-height: 1.3;
     }
 
     .status-badge {
@@ -2563,6 +2605,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       align-items: center;
       gap: 3px;
       white-space: nowrap;
+      max-width: 100%;
     }
 
     .status-badge.available {
@@ -2804,6 +2847,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       border-radius: 20px;
       max-width: 440px;
       width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 22px;
       box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
       border: 1px solid #e2e8f0;
@@ -3437,6 +3482,12 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         flex-shrink: 0;
       }
 
+      .view-mode-btn > span:not(.view-btn-icon):not(.tab-hide-badge) {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        min-width: 0 !important;
+      }
+
       /* Huy hiệu Đã ẩn thu gọn xinh xắn */
       .tab-hide-badge {
         padding: 1px 4px !important;
@@ -3456,6 +3507,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
+        flex-wrap: wrap !important;
         gap: 5px !important;
       }
 
@@ -3475,9 +3527,9 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .btn-tab-vis {
-        flex: 1 1 0 !important;
+        flex: 1 1 auto !important;
         min-width: 0 !important;
-        padding: 5px 3px !important;
+        padding: 5px 4px !important;
         font-size: 10.5px !important;
         justify-content: center !important;
         text-align: center !important;
@@ -3502,18 +3554,25 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .admin-banner-right {
         display: flex !important;
+        flex-wrap: wrap !important;
         gap: 8px !important;
         width: 100% !important;
       }
 
       .btn-open-clone-manager {
-        flex: 1 !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
         justify-content: center !important;
+        text-align: center !important;
+        white-space: normal !important;
+        line-height: 1.3 !important;
         font-size: 12px !important;
         padding: 8px 10px !important;
       }
 
       .btn-hide-admin-banner {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
         font-size: 11.5px !important;
         padding: 8px 10px !important;
       }
@@ -3528,14 +3587,18 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .clone-banner-right {
         display: flex !important;
+        flex-wrap: wrap !important;
         gap: 6px !important;
         width: 100% !important;
       }
 
       .btn-open-clone-sheet, .btn-back-to-admin {
-        flex: 1 !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
         justify-content: center !important;
         text-align: center !important;
+        white-space: normal !important;
+        line-height: 1.3 !important;
         font-size: 11px !important;
         padding: 7px 6px !important;
       }
@@ -3547,6 +3610,259 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .btn-toggle-admin-bar {
         font-size: 11px !important;
         padding: 4px 10px !important;
+      }
+
+      /* Khung thẻ chính, Header & Body tối ưu cho Mobile */
+      .main-card {
+        border-radius: 20px !important;
+      }
+
+      .card-header {
+        padding: 18px 14px 16px 14px !important;
+      }
+
+      .header-title {
+        font-size: 16px !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+      }
+
+      .header-live-badge {
+        font-size: 11.5px !important;
+        padding: 4px 12px !important;
+        max-width: 100% !important;
+      }
+
+      .card-body {
+        padding: 16px 12px 20px 12px !important;
+      }
+
+      /* Thanh dán dữ liệu & nút lưu không bị tràn */
+      .btn-toggle-drawer {
+        padding: 8px 11px !important;
+        font-size: 11.5px !important;
+        line-height: 1.35 !important;
+      }
+
+      .btn-save-to-sheet {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        text-align: center !important;
+      }
+
+      /* Hàng chọn ngày & ô tìm kiếm gọn gàng trên Mobile */
+      .date-row {
+        gap: 5px !important;
+      }
+
+      .date-nav-btn {
+        width: 34px !important;
+        height: 42px !important;
+        border-radius: 10px !important;
+      }
+
+      .date-select {
+        height: 42px !important;
+        padding: 0 8px !important;
+        font-size: 12.5px !important;
+        border-radius: 10px !important;
+      }
+
+      .btn-today {
+        height: 42px !important;
+        padding: 0 11px !important;
+        font-size: 12px !important;
+        border-radius: 10px !important;
+      }
+
+      .search-input {
+        height: 44px !important;
+        padding: 0 34px 0 38px !important;
+      }
+
+      .search-icon {
+        left: 12px !important;
+      }
+
+      /* Bộ lọc trạng thái co giãn vừa khít, không bị tràn ngang */
+      .filter-stats-row {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
+
+      #cardSheet1 .filter-tabs {
+        width: 100% !important;
+        max-width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+      }
+
+      #cardSheet1 .filter-tab {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        padding: 6px 6px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+        min-width: 0 !important;
+      }
+
+      .user-pill, .type-pill {
+        padding: 5px 10px !important;
+        font-size: 11px !important;
+      }
+
+      .status-pill {
+        padding: 5px 9px !important;
+        font-size: 10.5px !important;
+      }
+
+      /* Thẻ Phiếu Mua Hàng (Sheet 1): Tách 2 hàng rõ ràng để không bao giờ bị che khuất */
+      .voucher-card {
+        padding: 12px !important;
+        gap: 9px !important;
+      }
+
+      .card-header-row {
+        gap: 6px !important;
+      }
+
+      .product-title {
+        font-size: 13px !important;
+        line-height: 1.38 !important;
+      }
+
+      .code-action-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+
+      .code-box-group {
+        width: 100% !important;
+        gap: 8px !important;
+      }
+
+      .voucher-code {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        font-size: 14px !important;
+        padding: 6px 10px !important;
+      }
+
+      .voucher-code.masked-stars {
+        font-size: 14px !important;
+        letter-spacing: 0.16em !important;
+      }
+
+      .btn-eye-toggle-sheet1 {
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 8px !important;
+        font-size: 14px !important;
+      }
+
+      .card-footer-row {
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+
+      .status-badge {
+        font-size: 11px !important;
+        padding: 3px 9px !important;
+      }
+
+      .card-actions {
+        margin-left: auto !important;
+        gap: 6px !important;
+      }
+
+      .btn-copy {
+        height: 34px !important;
+        padding: 0 14px !important;
+        font-size: 12px !important;
+      }
+
+      .btn-copy-again,
+      .btn-undo {
+        height: 32px !important;
+        padding: 0 11px !important;
+        font-size: 12px !important;
+      }
+
+      /* Thẻ Phiếu Mua Hàng Admin (PMH2): Xếp gọn mã phiếu và nút bấm không che chồng */
+      .pmh2-list {
+        max-height: none !important;
+        overflow-y: visible !important;
+        padding-right: 0 !important;
+      }
+
+      .pmh2-card {
+        padding: 12px !important;
+      }
+
+      .pmh2-code-box {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 10px !important;
+        gap: 9px !important;
+      }
+
+      .pmh2-code-row {
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+      }
+
+      .pmh2-code-val {
+        flex: 1 1 auto !important;
+        font-size: 14px !important;
+        min-width: 0 !important;
+      }
+
+      .pmh2-code-val.masked-stars {
+        font-size: 14px !important;
+        letter-spacing: 0.16em !important;
+      }
+
+      .btn-eye-toggle {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 8px !important;
+      }
+
+      .pmh2-actions-cell {
+        width: 100% !important;
+        display: flex !important;
+        gap: 6px !important;
+      }
+
+      .btn-copy-pmh2 {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+      }
+
+      .btn-undo-pmh2 {
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+      }
+
+      .modal-content {
+        padding: 16px !important;
+        border-radius: 16px !important;
+      }
+
+      .toast {
+        padding: 9px 14px !important;
+        font-size: 12px !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
       }
     }
 
@@ -3565,6 +3881,27 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .vis-control-label {
         display: none !important;
+      }
+
+      #cardSheet1 .filter-tab {
+        font-size: 10px !important;
+        padding: 5px 4px !important;
+        gap: 3px !important;
+      }
+
+      .voucher-code.masked-stars,
+      .pmh2-code-val.masked-stars {
+        letter-spacing: 0.11em !important;
+        font-size: 13px !important;
+      }
+
+      .date-nav-btn {
+        width: 30px !important;
+      }
+
+      .btn-today {
+        padding: 0 8px !important;
+        font-size: 11px !important;
       }
     }
 
@@ -7560,10 +7897,12 @@ CMA_HOA_7721_TC
             <button type="button" class="btn-eye-toggle-sheet1" title="\${isRevealed ? 'Ẩn mã (*)' : 'Xem mã thực (tự ẩn sau 4s)'}">
               \${isRevealed ? '🙈' : '👁️'}
             </button>
-            \${statusHtml}
           </div>
-          <div class="card-actions">
-            \${actionButtonsHtml}
+          <div class="card-footer-row">
+            \${statusHtml}
+            <div class="card-actions">
+              \${actionButtonsHtml}
+            </div>
           </div>
         </div>
       \`;
