@@ -3443,20 +3443,20 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
     .vis-label-full { display: inline; }
     .vis-label-short { display: none; }
 
-    /* Chế độ Mobile & Màn hình nhỏ (<= 768px): Tự động thu gọn vừa khít 100% */
+    /* Chế độ Mobile & Màn hình nhỏ (<= 768px): Giao diện chuẩn app di động, vừa khít 100%, không tràn */
     @media (max-width: 768px) {
       html, body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
         max-width: 100vw !important;
       }
 
       .app-container {
         width: 100% !important;
         max-width: 100vw !important;
-        padding: 0 8px !important;
-        margin: 8px auto 25px auto !important;
+        padding: 0 8px calc(24px + env(safe-area-inset-bottom)) 8px !important;
+        margin: 6px auto 0 auto !important;
         box-sizing: border-box !important;
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
       }
 
       /* Kích hoạt chuyển đổi nhãn thu gọn */
@@ -3469,37 +3469,53 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .vis-label-full { display: none !important; }
       .vis-label-short { display: inline !important; }
 
+      /* Cho phép thanh tab dính (sticky) trên cùng khi cuộn danh sách dài, còn thanh đồng bộ cuộn theo tự nhiên */
       .view-mode-bar-wrapper {
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-        margin-bottom: 12px !important;
-        gap: 8px !important;
+        display: contents !important;
       }
 
-      /* Thanh chọn chế độ xem tự động co giãn 100% vừa vặn không tràn (lưới 2x2 rõ ràng cho 4 nút) */
+      /* Thanh chuyển tab cố định (sticky) 4 cột gọn đẹp như app di động */
       .view-mode-bar {
+        position: sticky !important;
+        top: 6px !important;
+        z-index: 60 !important;
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
         display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         padding: 4px !important;
         gap: 4px !important;
+        margin-bottom: 8px !important;
         border-radius: 14px !important;
-        overflow: hidden !important;
+        background: rgba(255, 255, 255, 0.96) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+        overflow: visible !important;
       }
 
-      /* 4 nút chế độ chia đều 2x2 rộng rãi, căn giữa hoàn hảo */
+      /* Sắp xếp thứ tự tab tự nhiên trên Mobile: Sheet 1 -> Giờ Vàng -> Admin -> Tất cả */
+      #btnModeSheet1 { order: 1; }
+      #btnModeGvgs { order: 2; }
+      #btnModePmh2 { order: 3; }
+      #btnModeParallel { order: 4; }
+
+      /* Nút tab gọn gàng: icon phía trên, nhãn rõ ràng bên dưới, không cắt chữ */
       .view-mode-btn {
+        position: relative !important;
         width: 100% !important;
         min-width: 0 !important;
-        padding: 8px 6px !important;
-        font-size: 11.5px !important;
+        min-height: 46px !important;
+        padding: 6px 2px !important;
+        font-size: 10.5px !important;
         font-weight: 700 !important;
+        line-height: 1.15 !important;
+        flex-direction: column !important;
+        align-items: center !important;
         justify-content: center !important;
         text-align: center !important;
-        gap: 4px !important;
+        gap: 3px !important;
         border-radius: 10px !important;
         white-space: nowrap !important;
         overflow: hidden !important;
@@ -3507,69 +3523,76 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .view-mode-btn .view-btn-icon {
-        font-size: 12.5px;
+        font-size: 14.5px !important;
+        line-height: 1 !important;
         flex-shrink: 0;
       }
 
       .view-mode-btn > span:not(.view-btn-icon):not(.tab-hide-badge) {
+        max-width: 100% !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         min-width: 0 !important;
       }
 
-      /* Huy hiệu Đã ẩn thu gọn xinh xắn */
+      /* Huy hiệu Đã ẩn ghim gọn góc trên nút tab, không đẩy lệch chữ */
       .tab-hide-badge {
+        position: absolute !important;
+        top: 2px !important;
+        right: 2px !important;
         padding: 1px 4px !important;
-        font-size: 9.5px !important;
+        font-size: 8.5px !important;
+        line-height: 1.15 !important;
         border-radius: 6px !important;
-        margin-left: 2px !important;
+        margin-left: 0 !important;
         flex-shrink: 0;
       }
 
-      /* Khung điều khiển ẩn/hiện 2 tab tự co giãn vừa khít màn hình */
+      /* Khung điều khiển ẩn/hiện 3 tab: 4 nút đều tăm tắp trên 1 hàng, không bao giờ xuống hàng lẻ */
       .tab-visibility-control-bar {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        padding: 5px 8px !important;
+        padding: 6px 8px !important;
+        margin-bottom: 10px !important;
         border-radius: 14px !important;
         display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: wrap !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
         gap: 5px !important;
       }
 
       .vis-control-label {
         font-size: 10.5px !important;
         white-space: nowrap !important;
-        flex-shrink: 0;
+        justify-content: center !important;
       }
 
       .vis-control-buttons {
-        flex: 1 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        flex-wrap: wrap !important;
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         gap: 4px !important;
         min-width: 0 !important;
       }
 
       .btn-tab-vis {
-        flex: 1 1 auto !important;
+        width: 100% !important;
         min-width: 0 !important;
-        padding: 5px 4px !important;
-        font-size: 10.5px !important;
+        min-height: 32px !important;
+        padding: 5px 2px !important;
+        font-size: 10px !important;
         justify-content: center !important;
         text-align: center !important;
-        gap: 3px !important;
+        gap: 2px !important;
         border-radius: 8px !important;
         white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
 
       .btn-tab-vis .vis-icon {
-        font-size: 11px;
+        font-size: 10.5px;
         flex-shrink: 0;
       }
 
@@ -3580,6 +3603,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 10px !important;
+        margin-bottom: 10px !important;
       }
 
       .admin-banner-right {
@@ -3613,6 +3637,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 10px !important;
+        margin-bottom: 10px !important;
       }
 
       .clone-banner-right {
@@ -3634,7 +3659,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .admin-toggle-bar {
-        margin-bottom: 8px !important;
+        margin-bottom: 6px !important;
       }
 
       .btn-toggle-admin-bar {
@@ -3642,36 +3667,92 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         padding: 4px 10px !important;
       }
 
-      /* Khung thẻ chính, Header & Body tối ưu cho Mobile */
-      .main-card {
-        border-radius: 20px !important;
+      /* Khung thẻ chính, Header & Body tối ưu gọn gàng cho Mobile */
+      .parallel-grid {
+        gap: 14px !important;
       }
 
-      .card-header {
-        padding: 18px 14px 16px 14px !important;
-      }
-
-      .header-title {
-        font-size: 16px !important;
-        gap: 6px !important;
-        flex-wrap: wrap !important;
-      }
-
-      .header-live-badge {
-        font-size: 11.5px !important;
-        padding: 4px 12px !important;
+      .parallel-grid.single-col,
+      .app-container.mode-parallel .parallel-grid.single-col {
         max-width: 100% !important;
       }
 
+      .main-card {
+        border-radius: 18px !important;
+      }
+
+      .card-header {
+        padding: 14px 12px 12px 12px !important;
+      }
+
+      /* Icon và tiêu đề luôn thẳng hàng gọn đẹp, không rớt icon riêng 1 dòng */
+      .header-title {
+        font-size: 14.5px !important;
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-bottom: 6px !important;
+        line-height: 1.3 !important;
+      }
+
+      .header-title > span:first-child {
+        flex-shrink: 0 !important;
+        font-size: 16px !important;
+      }
+
+      .header-title > span:last-child {
+        min-width: 0 !important;
+        text-align: center !important;
+        word-break: break-word !important;
+      }
+
+      .header-live-badge {
+        font-size: 11px !important;
+        padding: 3px 11px !important;
+        max-width: 100% !important;
+      }
+
+      .header-info-sub {
+        font-size: 11px !important;
+        margin-top: 6px !important;
+        line-height: 1.35 !important;
+      }
+
       .card-body {
-        padding: 16px 12px 20px 12px !important;
+        padding: 14px 11px 18px 11px !important;
+      }
+
+      .form-group-item {
+        margin-bottom: 12px !important;
+      }
+
+      .form-field-label {
+        font-size: 12.5px !important;
+        margin-bottom: 5px !important;
       }
 
       /* Thanh dán dữ liệu & nút lưu không bị tràn */
+      .pmh2-toolbar {
+        margin-bottom: 12px !important;
+        gap: 6px !important;
+      }
+
       .btn-toggle-drawer {
-        padding: 8px 11px !important;
+        padding: 8px 10px !important;
         font-size: 11.5px !important;
-        line-height: 1.35 !important;
+        line-height: 1.3 !important;
+        min-height: 38px !important;
+      }
+
+      .btn-toggle-drawer > span:first-child {
+        min-width: 0 !important;
+        flex: 1 !important;
+      }
+
+      .btn-refresh-icon {
+        width: 38px !important;
+        height: 38px !important;
       }
 
       .btn-save-to-sheet {
@@ -3680,7 +3761,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         text-align: center !important;
       }
 
-      /* Hàng chọn ngày & ô tìm kiếm gọn gàng trên Mobile */
+      /* Hàng chọn ngày & ô tìm kiếm: font-size >= 16px trên input/textarea để chống iOS Safari tự phóng to */
       .date-row {
         gap: 5px !important;
       }
@@ -3694,7 +3775,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .date-select {
         height: 42px !important;
         padding: 0 8px !important;
-        font-size: 12.5px !important;
+        font-size: 14px !important;
         border-radius: 10px !important;
       }
 
@@ -3706,8 +3787,18 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .search-input {
-        height: 44px !important;
-        padding: 0 34px 0 38px !important;
+        height: 42px !important;
+        padding: 0 36px 0 38px !important;
+        font-size: 16px !important;
+      }
+
+      .search-input::placeholder {
+        font-size: 13px !important;
+      }
+
+      .drawer-textarea,
+      .form-control {
+        font-size: 16px !important;
       }
 
       .search-icon {
@@ -3718,48 +3809,69 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .filter-stats-row {
         flex-wrap: wrap !important;
         gap: 6px !important;
+        margin-top: 10px !important;
       }
 
       #cardSheet1 .filter-tabs,
       #cardGvgs .filter-tabs {
         width: 100% !important;
         max-width: 100% !important;
-        display: flex !important;
-        flex-wrap: wrap !important;
-        justify-content: space-between !important;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 3px !important;
       }
 
       #cardSheet1 .filter-tab,
       #cardGvgs .filter-tab {
-        flex: 1 1 auto !important;
+        width: 100% !important;
         justify-content: center !important;
-        padding: 6px 6px !important;
+        padding: 7px 4px !important;
         font-size: 11px !important;
         white-space: nowrap !important;
         min-width: 0 !important;
       }
 
+      .user-pill-row,
+      .type-pill-row,
+      .status-pill-row {
+        gap: 5px !important;
+      }
+
       .user-pill, .type-pill {
-        padding: 5px 10px !important;
+        flex: 1 1 auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
         font-size: 11px !important;
       }
 
       .status-pill {
-        padding: 5px 9px !important;
+        flex: 1 1 auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
         font-size: 10.5px !important;
       }
 
-      /* Thẻ Phiếu Mua Hàng (Sheet 1): Tách 2 hàng rõ ràng để không bao giờ bị che khuất */
+      /* Thẻ Phiếu Mua Hàng (Sheet 1 & Giờ Vàng): Tách 2 hàng rõ ràng, tắt content-visibility trên iOS/Zalo để chống trống thẻ khi cuộn nhanh */
       .voucher-card {
         padding: 12px !important;
-        gap: 9px !important;
+        gap: 8px !important;
+        content-visibility: visible !important;
+        contain-intrinsic-size: auto !important;
       }
 
       .card-header-row {
-        gap: 6px !important;
+        flex-wrap: wrap !important;
+        gap: 4px 6px !important;
       }
 
       .product-title {
+        flex: 1 1 180px !important;
         font-size: 13px !important;
         line-height: 1.38 !important;
       }
@@ -3779,19 +3891,23 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         flex: 1 1 auto !important;
         min-width: 0 !important;
         font-size: 14px !important;
-        padding: 6px 10px !important;
+        padding: 7px 10px !important;
+        text-align: center !important;
       }
 
       .voucher-code.masked-stars {
         font-size: 14px !important;
-        letter-spacing: 0.16em !important;
+        letter-spacing: 0.14em !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
 
       .btn-eye-toggle-sheet1 {
-        width: 34px !important;
-        height: 34px !important;
-        border-radius: 8px !important;
-        font-size: 14px !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 9px !important;
+        font-size: 15px !important;
       }
 
       .card-footer-row {
@@ -3805,7 +3921,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .status-badge {
         font-size: 11px !important;
-        padding: 3px 9px !important;
+        padding: 4px 9px !important;
       }
 
       .card-actions {
@@ -3814,16 +3930,16 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .btn-copy {
-        height: 34px !important;
-        padding: 0 14px !important;
-        font-size: 12px !important;
+        height: 36px !important;
+        padding: 0 16px !important;
+        font-size: 12.5px !important;
       }
 
       .btn-copy-again,
       .btn-undo {
-        height: 32px !important;
-        padding: 0 11px !important;
-        font-size: 12px !important;
+        height: 34px !important;
+        padding: 0 12px !important;
+        font-size: 12.5px !important;
       }
 
       /* Thẻ Phiếu Mua Hàng Admin (PMH2): Xếp gọn mã phiếu và nút bấm không che chồng */
@@ -3835,6 +3951,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .pmh2-card {
         padding: 12px !important;
+        content-visibility: visible !important;
+        contain-intrinsic-size: auto !important;
       }
 
       .pmh2-code-box {
@@ -3858,13 +3976,17 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
 
       .pmh2-code-val.masked-stars {
         font-size: 14px !important;
-        letter-spacing: 0.16em !important;
+        letter-spacing: 0.14em !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
 
       .btn-eye-toggle {
-        width: 32px !important;
-        height: 32px !important;
-        border-radius: 8px !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 9px !important;
+        font-size: 15px !important;
       }
 
       .pmh2-actions-cell {
@@ -3876,55 +3998,90 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .btn-copy-pmh2 {
         flex: 1 1 auto !important;
         justify-content: center !important;
+        min-height: 36px !important;
         padding: 8px 12px !important;
-        font-size: 12px !important;
+        font-size: 12.5px !important;
       }
 
       .btn-undo-pmh2 {
+        min-height: 36px !important;
+        min-width: 40px !important;
         padding: 8px 12px !important;
-        font-size: 12px !important;
+        font-size: 13px !important;
+      }
+
+      .all-tabs-hidden-card {
+        padding: 28px 16px !important;
+        border-radius: 18px !important;
+        margin: 16px auto !important;
+      }
+
+      .hidden-card-title {
+        font-size: 17px !important;
+      }
+
+      .hidden-card-buttons {
+        flex-direction: column !important;
+      }
+
+      .btn-restore-tab {
+        width: 100% !important;
+        justify-content: center !important;
       }
 
       .modal-content {
         padding: 16px !important;
         border-radius: 16px !important;
+        max-height: 88dvh !important;
       }
 
       .toast {
-        padding: 9px 14px !important;
+        bottom: calc(16px + env(safe-area-inset-bottom)) !important;
+        padding: 10px 14px !important;
         font-size: 12px !important;
         flex-wrap: wrap !important;
         justify-content: center !important;
+        border-radius: 16px !important;
+        max-width: calc(100vw - 24px) !important;
       }
     }
 
     /* Màn hình siêu nhỏ (<= 360px: iPhone SE, Galaxy Fold...) */
     @media (max-width: 360px) {
       .view-mode-btn {
-        font-size: 10.5px !important;
-        padding: 7px 2px !important;
-        gap: 2px !important;
+        font-size: 9.8px !important;
+        padding: 6px 1px !important;
+        min-height: 44px !important;
+      }
+
+      .view-mode-btn .view-btn-icon {
+        font-size: 13.5px !important;
+      }
+
+      .vis-control-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 5px !important;
       }
 
       .btn-tab-vis {
-        font-size: 9.5px !important;
-        padding: 5px 2px !important;
+        font-size: 10px !important;
+        padding: 5px 4px !important;
       }
 
-      .vis-control-label {
-        display: none !important;
+      .header-title {
+        font-size: 13.5px !important;
       }
 
       #cardSheet1 .filter-tab,
       #cardGvgs .filter-tab {
         font-size: 10px !important;
-        padding: 5px 4px !important;
-        gap: 3px !important;
+        padding: 6px 2px !important;
+        gap: 2px !important;
       }
 
       .voucher-code.masked-stars,
       .pmh2-code-val.masked-stars {
-        letter-spacing: 0.11em !important;
+        letter-spacing: 0.1em !important;
         font-size: 13px !important;
       }
 
@@ -4022,7 +4179,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         <button class="view-mode-btn active" id="btnModeParallel" data-mode="parallel">
           <span class="view-btn-icon">⚡</span>
           <span class="label-full">Song Song 3 Bảng</span>
-          <span class="label-short">Song Song</span>
+          <span class="label-short">Tất cả</span>
         </button>
         <button class="view-mode-btn" id="btnModeSheet1" data-mode="sheet1">
           <span class="view-btn-icon">🏷️</span>
@@ -4045,7 +4202,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         <button class="view-mode-btn" id="btnModePmh2" data-mode="pmh2">
           <span class="view-btn-icon">👤</span>
           <span class="label-full">Phiếu Mua Hàng Admin (PMH2)</span>
-          <span class="label-short">PMH Admin</span>
+          <span class="label-short">Admin</span>
           <span class="tab-hide-badge" id="badgeHiddenPmh2" style="display: none;">
             <span class="badge-full">Đã ẩn</span>
             <span class="badge-short">Ẩn</span>
@@ -4057,7 +4214,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       <div class="tab-visibility-control-bar">
         <div class="vis-control-label">
           <span class="vis-label-full">🔄 Đồng bộ mọi máy:</span>
-          <span class="vis-label-short">🔄 Đồng bộ:</span>
+          <span class="vis-label-short">🔄 Ẩn / Hiện đồng bộ mọi máy</span>
         </div>
         <div class="vis-control-buttons">
           <button type="button" class="btn-tab-vis is-visible" id="btnToggleVisSheet1" title="Bấm để Ẩn/Hiện Bảng Sheet 1 trên tất cả trình duyệt">
@@ -4079,7 +4236,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
             <span class="vis-icon">🔒</span>
             <span id="textToggleVisBoth">
               <span class="vis-btn-full">Ẩn Cả 3 Tab</span>
-              <span class="vis-btn-short">Ẩn Cả 3</span>
+              <span class="vis-btn-short">Ẩn 3</span>
             </span>
           </button>
         </div>
@@ -5675,6 +5832,16 @@ CMA_HOA_7721_TC
       return { sheet1: true, gvgs: true, pmh2: true };
     }
 
+    function getDefaultViewMode() {
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+      if (!isMobile) return 'parallel';
+      const vis = getStoredTabVisibility();
+      if (vis.sheet1 !== false) return 'sheet1';
+      if (vis.gvgs !== false) return 'gvgs';
+      if (vis.pmh2 !== false) return 'pmh2';
+      return 'sheet1';
+    }
+
     /**
      * STATE MANAGEMENT
      */
@@ -5695,7 +5862,7 @@ CMA_HOA_7721_TC
       gvgsRevealedCodes: {},
       gvgsDrawerOpen: false,
       clientId: 'c_' + Math.random().toString(36).substr(2, 9),
-      viewMode: 'parallel',
+      viewMode: getDefaultViewMode(),
       pmh2Items: [],
       pmh2FilterUser: 'all',
       pmh2FilterType: 'all',
@@ -7509,8 +7676,8 @@ CMA_HOA_7721_TC
         if (btnToggleVisBoth) {
           btnToggleVisBoth.className = 'btn-tab-vis btn-vis-all ' + (allHidden ? 'is-hidden' : '');
           btnToggleVisBoth.innerHTML = allHidden
-            ? '<span class="vis-icon">⚡</span> <span class="vis-btn-full">Hiện Cả 3 Tab</span><span class="vis-btn-short">Hiện Cả 3</span>'
-            : '<span class="vis-icon">🔒</span> <span class="vis-btn-full">Ẩn Cả 3 Tab</span><span class="vis-btn-short">Ẩn Cả 3</span>';
+            ? '<span class="vis-icon">⚡</span> <span class="vis-btn-full">Hiện Cả 3 Tab</span><span class="vis-btn-short">Hiện 3</span>'
+            : '<span class="vis-icon">🔒</span> <span class="vis-btn-full">Ẩn Cả 3 Tab</span><span class="vis-btn-short">Ẩn 3</span>';
         }
 
         // Trường hợp cả 3 bảng đều bị ẩn trên toàn hệ thống
@@ -7688,6 +7855,9 @@ CMA_HOA_7721_TC
           state.viewMode = mode;
           updateViewModeButtons();
           updateTabVisibilityUI();
+          if (typeof window !== 'undefined' && window.innerWidth <= 768 && window.scrollY > 100 && typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         });
       });
 
@@ -7754,7 +7924,8 @@ CMA_HOA_7721_TC
         });
       }
 
-      // Khởi chạy cập nhật giao diện ẩn/hiện ban đầu
+      // Khởi chạy đồng bộ nút tab active & giao diện ẩn/hiện ban đầu (tự chọn 1 tab gọn trên Mobile)
+      updateViewModeButtons();
       updateTabVisibilityUI();
 
       // Truy vấn trạng thái ẩn/hiện từ Google Sheet Web App (Chỉ chạy khi không có Firebase)
