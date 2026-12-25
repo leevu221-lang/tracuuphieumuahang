@@ -2967,6 +2967,131 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       transform: scale(0.96);
     }
 
+    /* Modal Xác Nhận Sao Chép Phiếu (Tránh chọn nhầm) */
+    .confirm-copy-modal {
+      max-width: 390px;
+      padding: 20px;
+      border-radius: 22px;
+      border: 1.5px solid #fde68a;
+      box-shadow: 0 22px 45px -10px rgba(120, 53, 15, 0.25);
+      animation: slideDownFade 0.18s ease forwards;
+    }
+
+    .confirm-copy-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .confirm-copy-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .confirm-copy-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #78350f;
+      line-height: 1.25;
+    }
+
+    .confirm-copy-tab-pill {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 1px 8px;
+      border-radius: 20px;
+    }
+
+    .confirm-copy-item-box {
+      background: #fffbeb;
+      border: 1.5px dashed #f59e0b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .confirm-copy-product {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1e293b;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .confirm-copy-meta {
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #92400e;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .confirm-copy-note {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .confirm-copy-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: 8px;
+    }
+
+    .btn-confirm-cancel {
+      min-height: 44px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-confirm-cancel:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .btn-confirm-yes {
+      min-height: 44px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(180, 83, 9, 0.3);
+      transition: var(--transition);
+    }
+
+    .btn-confirm-yes:active {
+      transform: scale(0.97);
+    }
+
     /* ==========================================================================
     /* ==========================================================================
        HỆ THỐNG NHÂN BẢN ỨNG DỤNG (CLONE SYSTEM) & LINK GỐC ADMIN QUẢN LÝ
@@ -5020,6 +5145,36 @@ CMA_HOA_7721_TC
     </div>
   </div>
 
+  <!-- Modal Xác Nhận Sao Chép Phiếu (Tránh chọn nhầm) -->
+  <div class="modal-backdrop" id="confirmCopyModal" role="dialog" aria-modal="true" aria-labelledby="confirmCopyTitle">
+    <div class="modal-content confirm-copy-modal">
+      <div class="confirm-copy-header">
+        <div class="confirm-copy-icon">📋</div>
+        <div style="min-width:0;">
+          <div class="confirm-copy-title" id="confirmCopyTitle">Xác Nhận Sao Chép Phiếu?</div>
+          <span class="confirm-copy-tab-pill" id="confirmCopyTabBadge">TRA CỨU PHIẾU MUA HÀNG</span>
+        </div>
+      </div>
+
+      <div class="confirm-copy-item-box">
+        <div class="confirm-copy-product" id="confirmCopyProduct">Tên sản phẩm</div>
+        <div class="confirm-copy-meta" id="confirmCopyMeta"></div>
+      </div>
+
+      <div class="confirm-copy-note" id="confirmCopyNote">
+        Nhấn <strong>Xác nhận &amp; Sao chép</strong> để copy mã phiếu và tự động đánh dấu <strong>Đã dùng</strong>.
+      </div>
+
+      <div class="confirm-copy-actions">
+        <button type="button" class="btn-confirm-cancel" id="btnConfirmCopyCancel">Huỷ bỏ</button>
+        <button type="button" class="btn-confirm-yes" id="btnConfirmCopyYes">
+          <span>✅</span>
+          <span>Xác nhận &amp; Sao chép</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Thông báo -->
   <div class="toast" id="toastBox">
     <span>✅</span>
@@ -6272,28 +6427,111 @@ CMA_HOA_7721_TC
     window.triggerFireworks = triggerFireworks;
 
     // BẮT SỰ KIỆN POINTERDOWN VÀ CLICK Ở TẦNG CAPTURING:
-    // - Chỉ hiển thị trên trình duyệt người bấm "Sao chép"
-    // - TUYỆT ĐỐI KHÔNG nổ pháo giấy khi bấm mũi tên Hoàn tác / Phục hồi phiếu
+    // - Chỉ nổ pháo giấy khi người dùng BẤM XÁC NHẬN SAO CHÉP trong hộp thoại xác nhận
+    // - TUYỆT ĐỐI KHÔNG nổ pháo giấy khi bấm Hoàn tác hoặc khi mới bấm nút Sao chép chưa xác nhận
     function handleCopyCaptureTrigger(e) {
       try {
         const target = e.target;
         if (!target) return;
 
-        // 1. Nếu click vào nút hoàn tác/phục hồi hoặc nút con bên trong: Dừng ngay lập tức!
-        if (target.closest && target.closest('.btn-undo, .btn-undo-pmh2, .btn-undo-all, .btn-eye-toggle-sheet1, .btn-eye-toggle, [title*="Hoàn tác"], [title*="Bỏ đánh dấu"]')) {
-          return;
-        }
-
-        // 2. Chỉ kích hoạt khi click chính xác vào nút Sao chép
-        const btn = target.closest && target.closest('.btn-copy-pmh2, .btn-copy, .btn-copy-again');
-        const isCopyBtn = !!btn || (target.textContent && target.textContent.trim().startsWith('Sao chép'));
-        if (isCopyBtn) {
+        if (target.closest && target.closest('#btnConfirmCopyYes')) {
           triggerFireworks();
         }
       } catch (err) {}
     }
     document.addEventListener('pointerdown', handleCopyCaptureTrigger, { capture: true, passive: true });
     document.addEventListener('click', handleCopyCaptureTrigger, { capture: true, passive: true });
+
+    /**
+     * HỘP THOẠI XÁC NHẬN TRƯỚC KHI SAO CHÉP MÃ PHIẾU (TRÁNH CHỌN NHẦM)
+     */
+    let _pendingCopyAction = null;
+    let _confirmCopyModalBound = false;
+
+    function closeConfirmCopyModal() {
+      _pendingCopyAction = null;
+      const modal = document.getElementById('confirmCopyModal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function initConfirmCopyModal() {
+      if (_confirmCopyModalBound) return;
+      _confirmCopyModalBound = true;
+      const modal = document.getElementById('confirmCopyModal');
+      const btnCancel = document.getElementById('btnConfirmCopyCancel');
+      const btnYes = document.getElementById('btnConfirmCopyYes');
+
+      if (btnCancel) {
+        btnCancel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeConfirmCopyModal();
+        });
+      }
+
+      if (btnYes) {
+        btnYes.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const action = _pendingCopyAction;
+          closeConfirmCopyModal();
+          if (action && typeof action.onConfirm === 'function') {
+            action.onConfirm();
+          }
+        });
+      }
+
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeConfirmCopyModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && _pendingCopyAction) {
+          closeConfirmCopyModal();
+        }
+      });
+    }
+
+    function requestCopyConfirmation(opts) {
+      initConfirmCopyModal();
+      const modal = document.getElementById('confirmCopyModal');
+      if (!modal) {
+        if (opts && typeof opts.onConfirm === 'function') opts.onConfirm();
+        return;
+      }
+
+      const titleEl = document.getElementById('confirmCopyTitle');
+      const tabEl = document.getElementById('confirmCopyTabBadge');
+      const prodEl = document.getElementById('confirmCopyProduct');
+      const metaEl = document.getElementById('confirmCopyMeta');
+      const noteEl = document.getElementById('confirmCopyNote');
+
+      if (titleEl) {
+        titleEl.textContent = opts.isCopyAgain ? 'Xác Nhận Sao Chép Lại Mã?' : 'Xác Nhận Sao Chép Phiếu?';
+      }
+      if (tabEl) {
+        tabEl.textContent = opts.tabLabel || 'TRA CỨU PHIẾU MUA HÀNG';
+      }
+      if (prodEl) {
+        prodEl.textContent = opts.product || 'Phiếu mua hàng';
+      }
+      if (metaEl) {
+        const metaParts = [];
+        if (opts.voucherNum) metaParts.push('🏷️ ' + opts.voucherNum);
+        if (opts.date) metaParts.push('📅 ' + opts.date);
+        if (opts.extraMeta) metaParts.push(opts.extraMeta);
+        metaEl.textContent = metaParts.join('  •  ');
+        metaEl.style.display = metaParts.length ? 'flex' : 'none';
+      }
+      if (noteEl) {
+        noteEl.innerHTML = opts.isCopyAgain
+          ? 'Phiếu này đã được đánh dấu <strong>Đã dùng</strong>. Nhấn <strong>Xác nhận &amp; Sao chép</strong> để copy lại mã.'
+          : 'Kiểm tra đúng sản phẩm trước khi dùng. Nhấn <strong>Xác nhận &amp; Sao chép</strong> để copy mã và tự động đánh dấu <strong>Đã dùng</strong>.';
+      }
+
+      _pendingCopyAction = opts;
+      modal.classList.add('active');
+    }
 
     function fallbackCopyText(text) {
       const textarea = document.createElement('textarea');
@@ -6684,7 +6922,7 @@ CMA_HOA_7721_TC
           return;
         }
 
-        // 2. Bấm nút Sao chép
+        // 2. Bấm nút Sao chép (Hỏi xác nhận trước khi sao chép & đánh dấu đã dùng)
         const btnCopy = target.closest('.btn-copy-pmh2');
         if (btnCopy) {
           e.stopPropagation();
@@ -6694,35 +6932,43 @@ CMA_HOA_7721_TC
           if (!item) return;
           const codeKey = String(item.pmhCode).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 
-          triggerFireworks(item.pmhCode);
-          copyToClipboard(item.pmhCode).then(() => {
-            if (!state.pmh2RevealedCodes) state.pmh2RevealedCodes = {};
-            state.pmh2RevealedCodes[codeKey] = false;
-            if (pmh2AutoRevealTimers[codeKey]) {
-              clearTimeout(pmh2AutoRevealTimers[codeKey]);
-              delete pmh2AutoRevealTimers[codeKey];
+          requestCopyConfirmation({
+            tabLabel: 'PHIẾU MUA HÀNG ADMIN',
+            product: item.pmhType + ' — ' + item.userRaw,
+            extraMeta: '👤 User ' + item.userId,
+            isCopyAgain: !!item.isUsed,
+            onConfirm: () => {
+              triggerFireworks(item.pmhCode);
+              copyToClipboard(item.pmhCode).then(() => {
+                if (!state.pmh2RevealedCodes) state.pmh2RevealedCodes = {};
+                state.pmh2RevealedCodes[codeKey] = false;
+                if (pmh2AutoRevealTimers[codeKey]) {
+                  clearTimeout(pmh2AutoRevealTimers[codeKey]);
+                  delete pmh2AutoRevealTimers[codeKey];
+                }
+
+                const now = new Date();
+                const timeStr = ('0' + now.getDate()).slice(-2) + '/' +
+                                ('0' + (now.getMonth() + 1)).slice(-2) + '/' +
+                                now.getFullYear() + ' ' +
+                                ('0' + now.getHours()).slice(-2) + ':' +
+                                ('0' + now.getMinutes()).slice(-2) + ':' +
+                                ('0' + now.getSeconds()).slice(-2);
+                const nowTs = Date.now();
+
+                item.isUsed = true;
+                item.usedTime = timeStr;
+                syncMeta.pmh2.sig = '';
+                savePmh2LocalStatus(item.pmhCode, true, timeStr);
+                updatePmh2CachedPayload(nowTs, '');
+
+                broadcastRealtimeState(item.sheetRowIndex, true, item.pmhCode, timeStr, nowTs, 'PMH2', item.userId);
+                syncPmh2ToGoogleSheet(item.sheetRowIndex, true, item.pmhCode, item.userId);
+
+                showToast(item.pmhCode);
+                renderPmh2List();
+              });
             }
-
-            const now = new Date();
-            const timeStr = ('0' + now.getDate()).slice(-2) + '/' +
-                            ('0' + (now.getMonth() + 1)).slice(-2) + '/' +
-                            now.getFullYear() + ' ' +
-                            ('0' + now.getHours()).slice(-2) + ':' +
-                            ('0' + now.getMinutes()).slice(-2) + ':' +
-                            ('0' + now.getSeconds()).slice(-2);
-            const nowTs = Date.now();
-
-            item.isUsed = true;
-            item.usedTime = timeStr;
-            syncMeta.pmh2.sig = '';
-            savePmh2LocalStatus(item.pmhCode, true, timeStr);
-            updatePmh2CachedPayload(nowTs, '');
-
-            broadcastRealtimeState(item.sheetRowIndex, true, item.pmhCode, timeStr, nowTs, 'PMH2', item.userId);
-            syncPmh2ToGoogleSheet(item.sheetRowIndex, true, item.pmhCode, item.userId);
-
-            showToast(item.pmhCode);
-            renderPmh2List();
           });
           return;
         }
@@ -9088,13 +9334,32 @@ CMA_HOA_7721_TC
         const btnCopy = target.closest('.btn-copy');
         if (btnCopy) {
           e.stopPropagation();
-          window.handleCopyAndMark(Number(btnCopy.dataset.row), btnCopy.dataset.code);
+          const row = Number(btnCopy.dataset.row);
+          const code = btnCopy.dataset.code;
+          const item = (state.items || []).find(i => (code && i.code === code) || i.rowIndex == row);
+          requestCopyConfirmation({
+            tabLabel: 'TRA CỨU PHIẾU MUA HÀNG',
+            product: item ? item.product : 'Phiếu mua hàng',
+            voucherNum: item ? item.voucherNum : '',
+            date: item ? item.date : '',
+            isCopyAgain: false,
+            onConfirm: () => window.handleCopyAndMark(row, code)
+          });
           return;
         }
         const btnCopyAgain = target.closest('.btn-copy-again');
         if (btnCopyAgain) {
           e.stopPropagation();
-          window.handleCopyAgain(btnCopyAgain.dataset.code);
+          const code = btnCopyAgain.dataset.code;
+          const item = (state.items || []).find(i => code && i.code === code);
+          requestCopyConfirmation({
+            tabLabel: 'TRA CỨU PHIẾU MUA HÀNG',
+            product: item ? item.product : 'Phiếu mua hàng',
+            voucherNum: item ? item.voucherNum : '',
+            date: item ? item.date : '',
+            isCopyAgain: true,
+            onConfirm: () => window.handleCopyAgain(code)
+          });
           return;
         }
         const btnUndo = target.closest('.btn-undo');
@@ -9468,13 +9733,32 @@ CMA_HOA_7721_TC
         const btnCopy = target.closest('.btn-copy');
         if (btnCopy) {
           e.stopPropagation();
-          window.handleGvgsCopyAndMark(Number(btnCopy.dataset.row), btnCopy.dataset.code);
+          const row = Number(btnCopy.dataset.row);
+          const code = btnCopy.dataset.code;
+          const item = (state.gvgsItems || []).find(i => (code && i.code === code) || i.rowIndex == row);
+          requestCopyConfirmation({
+            tabLabel: 'PHIẾU MUA HÀNG GIỜ VÀNG GIÁ SỐC',
+            product: item ? item.product : 'Phiếu mua hàng',
+            voucherNum: item ? item.voucherNum : '',
+            date: item ? item.date : '',
+            isCopyAgain: false,
+            onConfirm: () => window.handleGvgsCopyAndMark(row, code)
+          });
           return;
         }
         const btnCopyAgain = target.closest('.btn-copy-again');
         if (btnCopyAgain) {
           e.stopPropagation();
-          window.handleGvgsCopyAgain(btnCopyAgain.dataset.code);
+          const code = btnCopyAgain.dataset.code;
+          const item = (state.gvgsItems || []).find(i => code && i.code === code);
+          requestCopyConfirmation({
+            tabLabel: 'PHIẾU MUA HÀNG GIỜ VÀNG GIÁ SỐC',
+            product: item ? item.product : 'Phiếu mua hàng',
+            voucherNum: item ? item.voucherNum : '',
+            date: item ? item.date : '',
+            isCopyAgain: true,
+            onConfirm: () => window.handleGvgsCopyAgain(code)
+          });
           return;
         }
         const btnUndo = target.closest('.btn-undo');
