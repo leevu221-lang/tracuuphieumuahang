@@ -3474,7 +3474,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         display: contents !important;
       }
 
-      /* Thanh chuyển tab cố định (sticky) 4 cột gọn đẹp như app di động */
+      /* Thanh chuyển tab cố định (sticky) 3 cột gọn đẹp như app di động */
       .view-mode-bar {
         position: sticky !important;
         top: 6px !important;
@@ -3483,7 +3483,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         max-width: 100% !important;
         box-sizing: border-box !important;
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         padding: 4px !important;
         gap: 4px !important;
         margin-bottom: 8px !important;
@@ -3571,7 +3571,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       .vis-control-buttons {
         width: 100% !important;
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 4px !important;
         min-width: 0 !important;
       }
@@ -4059,8 +4059,8 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       }
 
       .vis-control-buttons {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 5px !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 4px !important;
       }
 
       .btn-tab-vis {
@@ -4178,7 +4178,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
       <div class="view-mode-bar">
         <button class="view-mode-btn active" id="btnModeParallel" data-mode="parallel">
           <span class="view-btn-icon">⚡</span>
-          <span class="label-full">Song Song 3 Bảng</span>
+          <span class="label-full">Song Song 2 Bảng</span>
           <span class="label-short">Song Song</span>
         </button>
         <button class="view-mode-btn" id="btnModeSheet1" data-mode="sheet1">
@@ -4199,7 +4199,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
             <span class="badge-short">Ẩn</span>
           </span>
         </button>
-        <button class="view-mode-btn" id="btnModePmh2" data-mode="pmh2">
+        <button class="view-mode-btn" id="btnModePmh2" data-mode="pmh2" style="display: none;">
           <span class="view-btn-icon">👤</span>
           <span class="label-full">Phiếu Mua Hàng Admin (PMH2)</span>
           <span class="label-short">Admin</span>
@@ -4210,7 +4210,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         </button>
       </div>
 
-      <!-- Khung điều khiển Ẩn / Hiện 3 Tab (Đồng bộ tức thì mọi trình duyệt) -->
+      <!-- Khung điều khiển Ẩn / Hiện Tab (Đồng bộ tức thì mọi trình duyệt) -->
       <div class="tab-visibility-control-bar">
         <div class="vis-control-label">
           <span class="vis-label-full">🔄 Đồng bộ mọi máy:</span>
@@ -4227,16 +4227,16 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
             <span class="vis-btn-full">Giờ Vàng: <strong class="vis-status">Hiện</strong></span>
             <span class="vis-btn-short">GV: <strong class="vis-status">Hiện</strong></span>
           </button>
-          <button type="button" class="btn-tab-vis is-visible" id="btnToggleVisPmh2" title="Bấm để Ẩn/Hiện Bảng PMH2 trên tất cả trình duyệt">
+          <button type="button" class="btn-tab-vis is-visible" id="btnToggleVisPmh2" style="display: none;" title="Bấm để Ẩn/Hiện Bảng PMH2 trên tất cả trình duyệt">
             <span class="vis-icon">👁️</span>
             <span class="vis-btn-full">PMH2: <strong class="vis-status">Hiện</strong></span>
             <span class="vis-btn-short">P2: <strong class="vis-status">Hiện</strong></span>
           </button>
-          <button type="button" class="btn-tab-vis btn-vis-all" id="btnToggleVisBoth" title="Ẩn hoặc hiện lại cả 3 bảng trên tất cả trình duyệt">
+          <button type="button" class="btn-tab-vis btn-vis-all" id="btnToggleVisBoth" title="Ẩn hoặc hiện lại cả 2 bảng trên tất cả trình duyệt">
             <span class="vis-icon">🔒</span>
             <span id="textToggleVisBoth">
-              <span class="vis-btn-full">Ẩn Cả 3 Tab</span>
-              <span class="vis-btn-short">Ẩn 3</span>
+              <span class="vis-btn-full">Ẩn Cả 2 Tab</span>
+              <span class="vis-btn-short">Ẩn 2</span>
             </span>
           </button>
         </div>
@@ -4644,8 +4644,8 @@ Ngày 27/09/2026 : Nồi chiên không dầu Philips HD9252 : PMH9827361
       </div> <!-- .card-body -->
       </div> <!-- #cardGvgs -->
 
-      <!-- ================= BẢNG 2: PMH CẤP THEO USER 43751 & 7721 (SHEET PMH2) ================= -->
-      <div class="main-card col-pmh2" id="cardPmh2">
+      <!-- ================= BẢNG 2: PMH CẤP THEO USER 43751 & 7721 (SHEET PMH2 - ĐÃ ẨN THEO YÊU CẦU) ================= -->
+      <div class="main-card col-pmh2" id="cardPmh2" style="display: none;">
         <!-- Header: Xanh pastel thanh lịch -->
         <div class="card-header header-pmh2">
           <h1 class="header-title">
@@ -4831,11 +4831,11 @@ CMA_HOA_7721_TC
 
     </div> <!-- .parallel-grid -->
 
-    <!-- Khung thông báo khi CẢ 3 BẢNG ĐỀU BỊ ẨN TRÊN TOÀN HỆ THỐNG -->
+    <!-- Khung thông báo khi CẢ 2 BẢNG ĐỀU BỊ ẨN TRÊN TOÀN HỆ THỐNG -->
     <div class="all-tabs-hidden-card" id="allTabsHiddenCard" style="display: none;">
       <div class="hidden-card-icon">🙈</div>
-      <h2 class="hidden-card-title">Cả 3 Bảng Phiếu Mua Hàng Đang Tạm Ẩn</h2>
-      <p class="hidden-card-desc">Cả 3 bảng (Sheet 1, Giờ Vàng Giá Sốc & PMH2) đã được ẩn trên tất cả các trình duyệt. Bấm nút bên dưới để mở lại bảng bạn muốn xem.</p>
+      <h2 class="hidden-card-title">Cả 2 Bảng Phiếu Mua Hàng Đang Tạm Ẩn</h2>
+      <p class="hidden-card-desc">Cả 2 bảng (Sheet 1 & Giờ Vàng Giá Sốc) đã được ẩn trên tất cả các trình duyệt. Bấm nút bên dưới để mở lại bảng bạn muốn xem.</p>
       <div class="hidden-card-buttons">
         <button type="button" class="btn-restore-tab" id="btnRestoreSheet1">
           <span>🏷️</span> <span>Hiện Lại Bảng Sheet 1</span>
@@ -4843,11 +4843,11 @@ CMA_HOA_7721_TC
         <button type="button" class="btn-restore-tab" id="btnRestoreGvgs">
           <span>🏷️</span> <span>Hiện Lại Giờ Vàng Giá Sốc</span>
         </button>
-        <button type="button" class="btn-restore-tab" id="btnRestorePmh2">
+        <button type="button" class="btn-restore-tab" id="btnRestorePmh2" style="display: none;">
           <span>👤</span> <span>Hiện Lại Bảng PMH2</span>
         </button>
         <button type="button" class="btn-restore-tab btn-restore-all" id="btnRestoreBoth">
-          <span>⚡</span> <span>Hiện Lại Cả 3 Bảng</span>
+          <span>⚡</span> <span>Hiện Lại Cả 2 Bảng</span>
         </button>
       </div>
     </div>
@@ -5190,6 +5190,7 @@ CMA_HOA_7721_TC
     initFirebaseApp();
 
     const STORE_DOC_PREFIX = CONFIG.cloneSlug ? ('store_' + CONFIG.cloneSlug) : 'store_1841';
+    const HIDE_PMH2_TAB = true; // Ẩn tab PHIẾU MUA HÀNG ADMIN (PMH2) theo yêu cầu, bảo toàn DOM & logic
 
     // Theo dõi chữ ký dữ liệu gần nhất để tránh parse JSON & render DOM trùng lặp không cần thiết
     const syncMeta = {
@@ -5263,16 +5264,18 @@ CMA_HOA_7721_TC
         }
       }).catch(() => {});
 
-      // 3. PMH2
-      fetchFirestoreDocRest(STORE_DOC_PREFIX + '_pmh2').then(doc => {
-        if (!doc || syncMeta.pmh2.sdkApplied) return;
-        if (!applyPmh2Doc(doc, 'rest')) {
-          if (!state.pmh2Items || state.pmh2Items.length === 0) {
-            state.pmh2Items = [];
-            renderPmh2List();
+      // 3. PMH2 (Bỏ qua tải mạng khi tab đang ẩn để tăng tốc tối đa)
+      if (!HIDE_PMH2_TAB) {
+        fetchFirestoreDocRest(STORE_DOC_PREFIX + '_pmh2').then(doc => {
+          if (!doc || syncMeta.pmh2.sdkApplied) return;
+          if (!applyPmh2Doc(doc, 'rest')) {
+            if (!state.pmh2Items || state.pmh2Items.length === 0) {
+              state.pmh2Items = [];
+              renderPmh2List();
+            }
           }
-        }
-      }).catch(() => {});
+        }).catch(() => {});
+      }
 
       // 4. Config ẩn/hiện tab
       fetchFirestoreDocRest(STORE_DOC_PREFIX + '_config').then(doc => {
@@ -5280,7 +5283,7 @@ CMA_HOA_7721_TC
         const data = doc.data();
         if (data && data.tabVisibility) {
           const s1 = data.tabVisibility.sheet1 !== false;
-          const p2 = data.tabVisibility.pmh2 !== false;
+          const p2 = HIDE_PMH2_TAB ? false : (data.tabVisibility.pmh2 !== false);
           const g1 = data.tabVisibility.gvgs !== false;
           if (state.tabVisibility.sheet1 !== s1 || state.tabVisibility.pmh2 !== p2 || state.tabVisibility.gvgs !== g1) {
             if (typeof window.setTabVisibility === 'function') {
@@ -5787,20 +5790,22 @@ CMA_HOA_7721_TC
         }
       });
 
-      // 2. PMH2 (Chỉ từ Firebase)
-      unsubscribePmh2 = pmh2DocRef().onSnapshot((doc) => {
-        if (!applyPmh2Doc(doc, 'sdk')) {
-          syncMeta.pmh2.sdkApplied = true;
-          state.pmh2Items = [];
-          updatePmh2CachedPayload(0, '');
-          renderPmh2List();
-        }
-      }, (err) => {
-        console.warn('Firebase PMH2 onSnapshot error:', err);
-        const loadingBox = document.getElementById('loadingBoxPmh2');
-        if (loadingBox) loadingBox.style.display = 'none';
-        if (!state.pmh2Items || state.pmh2Items.length === 0) renderPmh2List();
-      });
+      // 2. PMH2 (Bỏ qua lắng nghe realtime khi tab đang ẩn)
+      if (!HIDE_PMH2_TAB) {
+        unsubscribePmh2 = pmh2DocRef().onSnapshot((doc) => {
+          if (!applyPmh2Doc(doc, 'sdk')) {
+            syncMeta.pmh2.sdkApplied = true;
+            state.pmh2Items = [];
+            updatePmh2CachedPayload(0, '');
+            renderPmh2List();
+          }
+        }, (err) => {
+          console.warn('Firebase PMH2 onSnapshot error:', err);
+          const loadingBox = document.getElementById('loadingBoxPmh2');
+          if (loadingBox) loadingBox.style.display = 'none';
+          if (!state.pmh2Items || state.pmh2Items.length === 0) renderPmh2List();
+        });
+      }
 
       // 3. Cấu hình ẩn/hiện bảng
       unsubscribeConfig = firebaseDb.collection('pmh_system').doc(STORE_DOC_PREFIX + '_config').onSnapshot((doc) => {
@@ -5808,7 +5813,7 @@ CMA_HOA_7721_TC
         const data = doc.data();
         if (data && data.tabVisibility) {
           const s1 = data.tabVisibility.sheet1 !== false;
-          const p2 = data.tabVisibility.pmh2 !== false;
+          const p2 = HIDE_PMH2_TAB ? false : (data.tabVisibility.pmh2 !== false);
           const g1 = data.tabVisibility.gvgs !== false;
           if (state.tabVisibility.sheet1 !== s1 || state.tabVisibility.pmh2 !== p2 || state.tabVisibility.gvgs !== g1) {
             if (typeof window.setTabVisibility === 'function') {
@@ -5826,7 +5831,7 @@ CMA_HOA_7721_TC
     const REALTIME_TOPIC = 'pmh_sync_' + (CONFIG.sheetId ? CONFIG.sheetId.slice(-8) : 'VRlmKDU');
     const VISIBILITY_TOPIC = REALTIME_TOPIC + '_vis';
 
-    // Đọc trạng thái ẩn/hiện 3 tab từ bộ nhớ cục bộ
+    // Đọc trạng thái ẩn/hiện tab từ bộ nhớ cục bộ
     function getStoredTabVisibility() {
       try {
         const stored = localStorage.getItem('pmh_tab_visibility');
@@ -5835,11 +5840,11 @@ CMA_HOA_7721_TC
           return {
             sheet1: parsed.sheet1 !== false,
             gvgs: parsed.gvgs !== false,
-            pmh2: parsed.pmh2 !== false
+            pmh2: HIDE_PMH2_TAB ? false : (parsed.pmh2 !== false)
           };
         }
       } catch (e) {}
-      return { sheet1: true, gvgs: true, pmh2: true };
+      return { sheet1: true, gvgs: true, pmh2: !HIDE_PMH2_TAB };
     }
 
     function getDefaultViewMode() {
@@ -7634,7 +7639,7 @@ CMA_HOA_7721_TC
       function updateTabVisibilityUI() {
         const isSheet1Visible = state.tabVisibility.sheet1 !== false;
         const isGvgsVisible = state.tabVisibility.gvgs !== false;
-        const isPmh2Visible = state.tabVisibility.pmh2 !== false;
+        const isPmh2Visible = !HIDE_PMH2_TAB && state.tabVisibility.pmh2 !== false;
 
         const parallelGrid = document.getElementById('parallelGrid');
         const allHiddenCard = document.getElementById('allTabsHiddenCard');
@@ -7675,13 +7680,14 @@ CMA_HOA_7721_TC
             : '<span class="vis-icon">🙈</span> <span class="vis-btn-full">PMH2: <strong class="vis-status">Đã ẩn</strong></span><span class="vis-btn-short">P2: <strong class="vis-status">Ẩn</strong></span>';
         }
 
-        // Cập nhật nút Ẩn/Hiện Cả 3
+        // Cập nhật nút Ẩn/Hiện Tất Cả Tab
+        const activeTabCountLabel = HIDE_PMH2_TAB ? '2' : '3';
         const allHidden = !isSheet1Visible && !isGvgsVisible && !isPmh2Visible;
         if (btnToggleVisBoth) {
           btnToggleVisBoth.className = 'btn-tab-vis btn-vis-all ' + (allHidden ? 'is-hidden' : '');
           btnToggleVisBoth.innerHTML = allHidden
-            ? '<span class="vis-icon">⚡</span> <span class="vis-btn-full">Hiện Cả 3 Tab</span><span class="vis-btn-short">Hiện 3</span>'
-            : '<span class="vis-icon">🔒</span> <span class="vis-btn-full">Ẩn Cả 3 Tab</span><span class="vis-btn-short">Ẩn 3</span>';
+            ? \`<span class="vis-icon">⚡</span> <span class="vis-btn-full">Hiện Cả \${activeTabCountLabel} Tab</span><span class="vis-btn-short">Hiện \${activeTabCountLabel}</span>\`
+            : \`<span class="vis-icon">🔒</span> <span class="vis-btn-full">Ẩn Cả \${activeTabCountLabel} Tab</span><span class="vis-btn-short">Ẩn \${activeTabCountLabel}</span>\`;
         }
 
         // Trường hợp cả 3 bảng đều bị ẩn trên toàn hệ thống
@@ -7789,11 +7795,11 @@ CMA_HOA_7721_TC
        */
       function setTabVisibility(sheet1, pmh2, gvgs, isRemote = false) {
         const prevS1 = state.tabVisibility.sheet1 !== false;
-        const prevP2 = state.tabVisibility.pmh2 !== false;
+        const prevP2 = !HIDE_PMH2_TAB && state.tabVisibility.pmh2 !== false;
         const prevG1 = state.tabVisibility.gvgs !== false;
 
         const s1 = (sheet1 !== undefined) ? !!sheet1 : prevS1;
-        const p2 = (pmh2 !== undefined) ? !!pmh2 : prevP2;
+        const p2 = HIDE_PMH2_TAB ? false : ((pmh2 !== undefined) ? !!pmh2 : prevP2);
         const g1 = (gvgs !== undefined) ? !!gvgs : prevG1;
 
         state.tabVisibility.sheet1 = s1;
@@ -7823,7 +7829,9 @@ CMA_HOA_7721_TC
 
           let toastMsg = '';
           if (!s1 && !p2 && !g1) {
-            toastMsg = '🔒 Đã ẨN CẢ 3 BẢNG trên tất cả trình duyệt!';
+            toastMsg = HIDE_PMH2_TAB
+              ? '🔒 Đã ẨN CẢ 2 BẢNG trên tất cả trình duyệt!'
+              : '🔒 Đã ẨN CẢ 3 BẢNG trên tất cả trình duyệt!';
           } else if (prevS1 && !s1) {
             toastMsg = '🙈 Đã ẨN Bảng Sheet 1 trên tất cả trình duyệt!';
           } else if (prevG1 && !g1) {
@@ -7895,9 +7903,9 @@ CMA_HOA_7721_TC
 
       if (btnToggleVisBoth) {
         btnToggleVisBoth.addEventListener('click', () => {
-          const allHidden = !state.tabVisibility.sheet1 && !state.tabVisibility.gvgs && !state.tabVisibility.pmh2;
+          const allHidden = !state.tabVisibility.sheet1 && !state.tabVisibility.gvgs && (HIDE_PMH2_TAB || !state.tabVisibility.pmh2);
           if (allHidden) {
-            setTabVisibility(true, true, true);
+            setTabVisibility(true, !HIDE_PMH2_TAB, true);
           } else {
             setTabVisibility(false, false, false);
           }
@@ -7918,13 +7926,13 @@ CMA_HOA_7721_TC
 
       if (btnRestorePmh2) {
         btnRestorePmh2.addEventListener('click', () => {
-          setTabVisibility(state.tabVisibility.sheet1, true, state.tabVisibility.gvgs);
+          setTabVisibility(state.tabVisibility.sheet1, !HIDE_PMH2_TAB, state.tabVisibility.gvgs);
         });
       }
 
       if (btnRestoreBoth) {
         btnRestoreBoth.addEventListener('click', () => {
-          setTabVisibility(true, true, true);
+          setTabVisibility(true, !HIDE_PMH2_TAB, true);
         });
       }
 
@@ -9972,10 +9980,10 @@ CMA_HOA_7721_TC
           }
         } else if (data.action === 'setTabVisibility') {
           const prevS1 = state.tabVisibility.sheet1 !== false;
-          const prevP2 = state.tabVisibility.pmh2 !== false;
+          const prevP2 = !HIDE_PMH2_TAB && state.tabVisibility.pmh2 !== false;
           const prevG1 = state.tabVisibility.gvgs !== false;
           const s1 = data.sheet1 !== false;
-          const p2 = data.pmh2 !== false;
+          const p2 = HIDE_PMH2_TAB ? false : (data.pmh2 !== false);
           const g1 = data.gvgs !== false;
           if (prevS1 !== s1 || prevP2 !== p2 || prevG1 !== g1) {
             if (typeof window.setTabVisibility === 'function') {
@@ -9987,7 +9995,9 @@ CMA_HOA_7721_TC
             }
             let msg = '';
             if (!s1 && !p2 && !g1) {
-              msg = '🔒 Một trình duyệt vừa ẨN CẢ 3 BẢNG phiếu!';
+              msg = HIDE_PMH2_TAB
+                ? '🔒 Một trình duyệt vừa ẨN CẢ 2 BẢNG phiếu!'
+                : '🔒 Một trình duyệt vừa ẨN CẢ 3 BẢNG phiếu!';
             } else if (prevS1 && !s1) {
               msg = '⚡ Một trình duyệt vừa ẨN Bảng "PMH Siêu Thị (Sheet 1)"!';
             } else if (prevG1 && !g1) {
@@ -10773,10 +10783,10 @@ CMA_HOA_7721_TC
       initGvgsControls();
       initPmh2Controls();
 
-      // Bước 1: Nạp cache tức thì (0.01s người dùng thấy danh sách CẢ 3 BẢNG ngay lập tức)
+      // Bước 1: Nạp cache tức thì (0.01s người dùng thấy danh sách ngay lập tức)
       loadCachedData();
       loadGvgsCachedData();
-      loadPmh2CachedData();
+      if (!HIDE_PMH2_TAB) loadPmh2CachedData();
 
       // Bước 1.5: Tải song song 4 document Firestore qua REST API (1 RTT HTTP/2, không cần chờ tải xong SDK 350KB)
       prefetchFromFirestoreRest();
