@@ -5165,12 +5165,6 @@ CMA_HOA_7721_TC
           if (!firebase.apps.length) firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
           firebaseDb = firebase.firestore();
           isFirebaseReady = true;
-          // Bật IndexedDB Offline Persistence giúp các lần mở sau tải gần như 0ms ngay từ máy
-          try {
-            if (typeof firebaseDb.enablePersistence === 'function') {
-              firebaseDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-            }
-          } catch (e) {}
           if (_resolveFirebaseReady) {
             _resolveFirebaseReady(firebaseDb);
             _resolveFirebaseReady = null;
@@ -5760,7 +5754,13 @@ CMA_HOA_7721_TC
         }
       }, (err) => {
         console.warn('Firebase Sheet 1 onSnapshot error:', err);
-        if (els.syncText) els.syncText.textContent = '⚠️ Mất kết nối Firebase';
+        if (els.loadingBox) els.loadingBox.style.display = 'none';
+        if (els.syncDot) els.syncDot.className = 'live-dot updating';
+        if (els.syncText) els.syncText.textContent = '⚠️ Lỗi kết nối Firebase';
+        if (!state.items || state.items.length === 0) {
+          populateDates();
+          showError('Không thể kết nối Firebase (' + (err && err.code ? err.code : 'network') + '). Vui lòng bấm 🔄 để thử lại.');
+        }
       });
 
       // 1b. Tab PHIẾU MUA HÀNG GIỜ VÀNG GIÁ SỐC (Giống 100% Sheet 1, lưu độc lập trên Firebase)
@@ -5777,7 +5777,14 @@ CMA_HOA_7721_TC
         }
       }, (err) => {
         console.warn('Firebase GVGS onSnapshot error:', err);
-        if (els.gvgsSyncText) els.gvgsSyncText.textContent = '⚠️ Mất kết nối Firebase';
+        if (els.gvgsLoadingBox) els.gvgsLoadingBox.style.display = 'none';
+        if (els.gvgsSyncDot) els.gvgsSyncDot.className = 'live-dot updating';
+        if (els.gvgsSyncText) els.gvgsSyncText.textContent = '⚠️ Lỗi kết nối Firebase';
+        if (!state.gvgsItems || state.gvgsItems.length === 0) {
+          populateGvgsDates();
+          if (els.gvgsEmptyState) els.gvgsEmptyState.style.display = 'block';
+          if (els.gvgsEmptyDesc) els.gvgsEmptyDesc.textContent = 'Không thể kết nối Firebase (' + (err && err.code ? err.code : 'network') + '). Vui lòng bấm 🔄 để thử lại.';
+        }
       });
 
       // 2. PMH2 (Chỉ từ Firebase)
@@ -5790,6 +5797,9 @@ CMA_HOA_7721_TC
         }
       }, (err) => {
         console.warn('Firebase PMH2 onSnapshot error:', err);
+        const loadingBox = document.getElementById('loadingBoxPmh2');
+        if (loadingBox) loadingBox.style.display = 'none';
+        if (!state.pmh2Items || state.pmh2Items.length === 0) renderPmh2List();
       });
 
       // 3. Cấu hình ẩn/hiện bảng
