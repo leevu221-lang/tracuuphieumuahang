@@ -3495,11 +3495,11 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         overflow: visible !important;
       }
 
-      /* Sắp xếp thứ tự tab tự nhiên trên Mobile: Sheet 1 -> Giờ Vàng -> Admin -> Tất cả */
-      #btnModeSheet1 { order: 1; }
-      #btnModeGvgs { order: 2; }
-      #btnModePmh2 { order: 3; }
-      #btnModeParallel { order: 4; }
+      /* Thứ tự tự nhiên trên Mobile khớp PC: Song Song (mặc định) -> Sheet 1 -> Giờ Vàng -> Admin */
+      #btnModeParallel { order: 1; }
+      #btnModeSheet1 { order: 2; }
+      #btnModeGvgs { order: 3; }
+      #btnModePmh2 { order: 4; }
 
       /* Nút tab gọn gàng: icon phía trên, nhãn rõ ràng bên dưới, không cắt chữ */
       .view-mode-btn {
@@ -4179,7 +4179,7 @@ const INDEX_HTML_CONTENT = `<!DOCTYPE html>
         <button class="view-mode-btn active" id="btnModeParallel" data-mode="parallel">
           <span class="view-btn-icon">⚡</span>
           <span class="label-full">Song Song 3 Bảng</span>
-          <span class="label-short">Tất cả</span>
+          <span class="label-short">Song Song</span>
         </button>
         <button class="view-mode-btn" id="btnModeSheet1" data-mode="sheet1">
           <span class="view-btn-icon">🏷️</span>
@@ -5843,13 +5843,7 @@ CMA_HOA_7721_TC
     }
 
     function getDefaultViewMode() {
-      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
-      if (!isMobile) return 'parallel';
-      const vis = getStoredTabVisibility();
-      if (vis.sheet1 !== false) return 'sheet1';
-      if (vis.gvgs !== false) return 'gvgs';
-      if (vis.pmh2 !== false) return 'pmh2';
-      return 'sheet1';
+      return 'parallel';
     }
 
     /**
