@@ -3182,8 +3182,8 @@
           <span>TRA CỨU PHIẾU MUA HÀNG</span>
         </h1>
 
-        <!-- Badge hình viên thuốc trắng có chấm xanh và thời gian thực y hệt hình mẫu -->
-        <div class="header-live-badge">
+        <!-- Badge thời gian thực (Đã tắt theo yêu cầu) -->
+        <div class="header-live-badge" style="display: none;">
           <span class="live-dot" id="syncDot"></span>
           <span id="clockDisplay">--:--:-- --/--/----</span>
         </div>
@@ -3381,8 +3381,8 @@ Ngày 27/09/2026 : Nồi chiên không dầu Philips HD9252 : PMH9827361
           <span>PHIẾU MUA HÀNG GIỜ VÀNG GIÁ SỐC</span>
         </h1>
 
-        <!-- Badge hình viên thuốc trắng có chấm xanh và thời gian thực y hệt bảng 1 -->
-        <div class="header-live-badge">
+        <!-- Badge thời gian thực (Đã tắt theo yêu cầu) -->
+        <div class="header-live-badge" style="display: none;">
           <span class="live-dot" id="gvgsSyncDot"></span>
           <span id="gvgsClockDisplay">--:--:-- --/--/----</span>
         </div>
@@ -9688,18 +9688,7 @@ CMA_HOA_7721_TC
       if (els.linkOpenSheetGvgs) els.linkOpenSheetGvgs.href = sheetUrl;
       if (els.footerSheetLink) els.footerSheetLink.href = sheetUrl;
 
-      // Bước 0: Khởi chạy đồng hồ số thời gian thực hiển thị trên header chuẩn hình mẫu
-      function updateClock() {
-        const clockEl = document.getElementById('clockDisplay');
-        const gvgsClockEl = document.getElementById('gvgsClockDisplay');
-        const now = new Date();
-        const pad = n => (n < 10 ? '0' + n : n);
-        const timeText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
-        if (clockEl) clockEl.textContent = timeText;
-        if (gvgsClockEl) gvgsClockEl.textContent = timeText;
-      }
-      setInterval(updateClock, 1000);
-      updateClock();
+      // Đã tắt đồng hồ nhảy thời gian thực theo yêu cầu để giảm tải CPU/repaint
 
       // Bước 0.5: Khởi tạo hệ thống bản sao & bộ điều khiển 3 bảng
       initCloneSystem();
