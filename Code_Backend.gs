@@ -111,18 +111,19 @@ function handleApiOrHtml(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // API 4: Lấy trạng thái ẩn/hiện 2 tab (Sheet 1 và PMH2)
+  // API 4: Lấy trạng thái ẩn/hiện 3 tab (Sheet 1, Giờ Vàng Giá Sốc và PMH2)
   if (params && params.action === "getTabVisibility") {
     const vis = getTabVisibility();
     return ContentService.createTextOutput(JSON.stringify({ success: true, visibility: vis }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // API 5: Lưu trạng thái ẩn/hiện 2 tab (Sheet 1 và PMH2)
+  // API 5: Lưu trạng thái ẩn/hiện 3 tab (Sheet 1, Giờ Vàng Giá Sốc và PMH2)
   if (params && params.action === "setTabVisibility") {
     const sheet1 = params.sheet1 === undefined ? true : (params.sheet1 === "true" || params.sheet1 === true || params.sheet1 === "1");
     const pmh2 = params.pmh2 === undefined ? true : (params.pmh2 === "true" || params.pmh2 === true || params.pmh2 === "1");
-    const res = setTabVisibility(sheet1, pmh2);
+    const gvgs = params.gvgs === undefined ? true : (params.gvgs === "true" || params.gvgs === true || params.gvgs === "1");
+    const res = setTabVisibility(sheet1, pmh2, gvgs);
     return ContentService.createTextOutput(JSON.stringify(res))
       .setMimeType(ContentService.MimeType.JSON);
   }
@@ -810,25 +811,28 @@ function cleanPmh2SheetData() {
 }
 
 /**
- * 9. Quản lý trạng thái Ẩn / Hiện 2 Tab (Đồng bộ mọi trình duyệt)
+ * 9. Quản lý trạng thái Ẩn / Hiện 3 Tab (Đồng bộ mọi trình duyệt)
  */
 function getTabVisibility() {
   try {
     const props = PropertiesService.getScriptProperties();
     const raw = props.getProperty("TAB_VISIBILITY");
-    if (!raw) return { sheet1: true, pmh2: true };
-    return JSON.parse(raw);
+    if (!raw) return { sheet1: true, pmh2: true, gvgs: true };
+    const parsed = JSON.parse(raw);
+    if (parsed.gvgs === undefined) parsed.gvgs = true;
+    return parsed;
   } catch (e) {
-    return { sheet1: true, pmh2: true };
+    return { sheet1: true, pmh2: true, gvgs: true };
   }
 }
 
-function setTabVisibility(sheet1, pmh2) {
+function setTabVisibility(sheet1, pmh2, gvgs) {
   try {
     const props = PropertiesService.getScriptProperties();
     const val = {
       sheet1: sheet1 === true || sheet1 === "true",
       pmh2: pmh2 === true || pmh2 === "true",
+      gvgs: gvgs === undefined ? true : (gvgs === true || gvgs === "true"),
       updatedAt: new Date().toISOString()
     };
     props.setProperty("TAB_VISIBILITY", JSON.stringify(val));
